@@ -1,0 +1,20 @@
+# Expo and React Native generated files
+.expo/
+mobile/node_modules/
+mobile/.expo/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
