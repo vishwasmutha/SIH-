@@ -170,10 +170,11 @@ async function httpUploadEvidence(inspectionId, evidence, token) {
 const httpApi = {
   async login(username, password) {
     const data = await httpJson("/auth/login", { method: "POST", body: { username, password } });
-    if (!data || !data.access_token) {
+    // Accept both token names so older backend deployments remain compatible.
+    if (!data || !(data.access_token || data.token)) {
       throw new ApiError("The server did not return a session token.", { code: "BAD_RESPONSE" });
     }
-    return data;
+    return { ...data, access_token: data.access_token || data.token };
   },
 
   async getInspections() {
@@ -240,12 +241,11 @@ const DEMO_LATENCY = () => 350 + Math.random() * 450;
 const demoApi = {
   async login(username, password) {
     await delay(DEMO_LATENCY());
-    // The demo mock accepts ONLY the documented sample account, so the
-    // "invalid credentials" path can still be demonstrated honestly.
-    if (username === "inspector1" && password === "inspector123") {
+    // Keep demo accounts aligned with backend/main.py seed().
+    if ((username === "inspector1" || username === "inspector2") && password === "inspector123") {
       return { ...DEMO_TOKEN, user: DEMO_USER };
     }
-    throw new ApiError("Invalid credentials. Demo account: inspector1 / inspector123.", {
+    throw new ApiError("Invalid credentials. Use inspector1 or inspector2 with password inspector123.", {
       status: 401,
       code: "INVALID_CREDENTIALS",
       retryable: false,

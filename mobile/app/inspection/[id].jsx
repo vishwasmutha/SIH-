@@ -3,8 +3,8 @@
  * progress. "START INSPECTION" requires physical presence (geofence check on
  * the next screen) and is explained to the inspector up front.
  */
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import useInspectionData from "../../src/state/useInspectionData";
@@ -21,6 +21,9 @@ export default function InspectionDetailsScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { inspection, runtime, loading, error, reload, effectiveStatus, patchRuntime } = useInspectionData(id);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("Ask me about this assignment, the checklist, evidence, or GPS verification.");
 
   if (loading) return <LoadingView text="Loading inspection…" />;
   if (!inspection) {
@@ -32,10 +35,31 @@ export default function InspectionDetailsScreen() {
   }
 
   async function startInspection() {
+    if (!runtime || !runtime.identityVerifiedAt) {
+      router.push(`/inspection/${id}/verify-inspector`);
+      return;
+    }
     if (!runtime || !runtime.startedAt) {
       await patchRuntime({ startedAt: new Date().toISOString() });
     }
     router.push(`/inspection/${id}/location`);
+  }
+
+  function askAssistant(prompt = question) {
+    const text = prompt.trim().toLowerCase();
+    if (!text) return;
+    if (text.includes("evidence") || text.includes("photo")) {
+      setAnswer("Use Live Evidence to capture only fresh camera photos. Add a clear evidence type and short remark before each capture.");
+    } else if (text.includes("gps") || text.includes("location")) {
+      setAnswer("Complete the GPS Check at the assigned institute. Stay within the required geofence and wait for the verified accuracy result.");
+    } else if (text.includes("checklist") || text.includes("start")) {
+      setAnswer("Begin with identity verification, then GPS Check, Checklist, Evidence, and finally Review & Submit.");
+    } else if (text.includes("risk") || text.includes("priority")) {
+      setAnswer(`This assignment is ${inspection.priority} priority${inspection.previousRiskScore != null ? ` with a previous risk score of ${inspection.previousRiskScore}/100` : ""}. Follow every instruction shown below.`);
+    } else {
+      setAnswer(`For ${inspection.instituteName}, follow the assignment instructions, verify your location, and capture evidence that directly supports each checklist answer.`);
+    }
+    setQuestion("");
   }
 
   const started = Boolean(runtime && runtime.startedAt);
@@ -57,6 +81,12 @@ export default function InspectionDetailsScreen() {
     <ScreenScroll>
       <DemoBadge />
       {error ? <ErrorBanner message={error} onRetry={reload} /> : null}
+
+      <Pressable style={styles.assistantCard} onPress={() => setAssistantOpen(true)}>
+        <View style={styles.assistantIcon}><Ionicons name="chatbubbles-outline" size={22} color={colors.white} /></View>
+        <View style={{ flex: 1 }}><Text style={styles.assistantTitle}>Field assistant</Text><Text style={styles.assistantText}>Ask about this inspection before you begin.</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+      </Pressable>
 
       {/* Institute identity */}
       <Card>
@@ -142,6 +172,18 @@ export default function InspectionDetailsScreen() {
           onPress={startInspection}
         />
       </View>
+
+      <Modal visible={assistantOpen} transparent animationType="slide" onRequestClose={() => setAssistantOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.assistantModal}>
+            <View style={styles.modalHeader}><View><Text style={styles.modalTitle}>Field assistant</Text><Text style={styles.modalSub}>Assignment-aware guidance</Text></View><Pressable onPress={() => setAssistantOpen(false)} hitSlop={10}><Ionicons name="close" size={24} color={colors.textMuted} /></Pressable></View>
+            <View style={styles.answerBox}><Ionicons name="sparkles-outline" size={18} color={colors.accentDark} /><Text style={styles.answerText}>{answer}</Text></View>
+            <Text style={styles.quickLabel}>QUICK QUESTIONS</Text>
+            <View style={styles.quickRow}>{["What is the order?", "How do I capture evidence?", "Explain GPS check"].map((item) => <Pressable key={item} style={styles.quickChip} onPress={() => askAssistant(item)}><Text style={styles.quickText}>{item}</Text></Pressable>)}</View>
+            <View style={styles.questionRow}><TextInput style={styles.questionInput} value={question} onChangeText={setQuestion} placeholder="Ask a question..." placeholderTextColor={colors.textFaint} onSubmitEditing={() => askAssistant()} returnKeyType="send" /><Pressable style={styles.sendButton} onPress={() => askAssistant()}><Ionicons name="arrow-up" size={18} color={colors.white} /></Pressable></View>
+          </View>
+        </View>
+      </Modal>
     </ScreenScroll>
   );
 }
@@ -178,4 +220,22 @@ const styles = StyleSheet.create({
   instructionRow: { flexDirection: "row", marginBottom: 10 },
   bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accentDark, marginTop: 6, marginRight: 8 },
   instructionText: { flex: 1, fontSize: 13.5, color: colors.text, lineHeight: 19 },
+  assistantCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.primaryLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
+  assistantIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", marginRight: spacing.md },
+  assistantTitle: { color: colors.primary, fontSize: 15, fontWeight: "700" },
+  assistantText: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
+  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "flex-end" },
+  assistantModal: { backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.xl, paddingBottom: spacing.xxl },
+  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: spacing.lg },
+  modalTitle: { fontSize: 20, fontWeight: "700", color: colors.text },
+  modalSub: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
+  answerBox: { flexDirection: "row", backgroundColor: colors.warningBg, borderRadius: radius.sm, padding: spacing.md, gap: 8 },
+  answerText: { flex: 1, color: colors.text, fontSize: 13.5, lineHeight: 19 },
+  quickLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "700", marginTop: spacing.lg, marginBottom: spacing.sm },
+  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  quickChip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10 },
+  quickText: { color: colors.primary, fontSize: 12 },
+  questionRow: { flexDirection: "row", alignItems: "center", marginTop: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingLeft: spacing.md },
+  questionInput: { flex: 1, color: colors.text, fontSize: 14, paddingVertical: 12 },
+  sendButton: { width: 42, height: 42, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, marginRight: 3 },
 });

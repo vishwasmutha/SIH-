@@ -314,7 +314,7 @@ def login(data: LoginIn, session: Session = Depends(db)):
     if not user or user.password_hash != pwd(data.password):
         raise HTTPException(401, "Invalid credentials")
     token = token_for(user)
-    return {"access_token": token, "token": token, "user": {"id": user.id, "name": user.name, "role": user.role, "state": user.state}}
+    return {"access_token": token, "token": token, "token_type": "bearer", "user": {"id": user.id, "name": user.name, "role": user.role, "state": user.state}}
 
 @app.get("/api/me")
 def me(user: User = Depends(auth)):

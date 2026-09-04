@@ -26,6 +26,7 @@ export default function InspectionLayout() {
   return (
     <Stack screenOptions={header}>
       <Stack.Screen name="[id]" options={{ title: "Inspection Details" }} />
+      <Stack.Screen name="[id]/verify-inspector" options={{ title: "Inspector Verification" }} />
       <Stack.Screen name="[id]/location" options={{ title: "Location Verification" }} />
       <Stack.Screen name="[id]/checklist" options={{ title: "Inspection Checklist" }} />
       <Stack.Screen name="[id]/evidence" options={{ title: "Live Evidence" }} />

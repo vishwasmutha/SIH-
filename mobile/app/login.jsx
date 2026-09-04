@@ -63,7 +63,7 @@ export default function LoginScreen() {
         {DEMO_MODE ? (
           <InfoBanner
             tone="warn"
-            message={`DEMO MODE — sample account ${DEMO_CREDENTIALS.username} / ${DEMO_CREDENTIALS.password} is pre-filled. Backend at ${API_BASE_URL} is not contacted.`}
+            message={`DEMO MODE — use inspector1 or inspector2 / ${DEMO_CREDENTIALS.password}. Backend at ${API_BASE_URL} is not contacted.`}
           />
         ) : configCheck && !configCheck.ok ? (
           <InfoBanner tone="danger" message={configCheck.hint} />
