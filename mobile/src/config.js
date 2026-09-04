@@ -16,7 +16,7 @@
  * ---------------------------------------------------------------
  */
 
-export const API_BASE_URL = "http://192.168.0.125:8000/api";
+export const API_BASE_URL = "http://10.20.44.200:8000/api";
 
 /** Required format of the base URL — we normalise it at startup. */
 export const API_URL_PATTERN = /^https?:\/\/.+\/api$/;
@@ -30,7 +30,7 @@ export const API_URL_PATTERN = /^https?:\/\/.+\/api$/;
  * intentionally separated from the real HTTP backend code. Set to false to
  * talk to the real FastAPI backend.
  */
-export const DEMO_MODE = true;
+export const DEMO_MODE = false;
 
 /** Demo login credentials (only active while DEMO_MODE = true). */
 export const DEMO_CREDENTIALS = {

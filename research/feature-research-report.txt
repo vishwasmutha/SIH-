@@ -1,0 +1,512 @@
+================================================================================
+SMART REAL-TIME MONITORING & INSPECTION PLATFORM (PS 26095, DoSJE / MoSJE)
+Research Report: CCTV Resourcing Strategy + Differentiating Feature Ideas
+Prepared: 2026-09-03
+================================================================================
+
+
+PART 0 — WHY THIS DOCUMENT IS STRUCTURED THIS WAY
+--------------------------------------------------
+Every SIH team building this problem statement will pitch "AI + CCTV + dashboard
++ mobile app." That is the baseline, not the differentiator. What separates a
+top-5 finish from a mid-table one is usually two things: (1) demonstrated
+understanding of how the actual government process works today, warts and all,
+and (2) one or two ideas a judge has not already seen in the last four teams'
+pitches. This document front-loads real research on both, then gives ranked,
+technically concrete feature ideas — not just buzzwords.
+
+
+PART 1 — GROUND TRUTH: HOW DoSJE INSPECTION ACTUALLY WORKS TODAY
+------------------------------------------------------------------
+Pulled directly from the Department of Social Justice & Empowerment's own
+published Inspection and Monitoring Procedure and PMU scheme documents
+(sources at the end). This is the single most useful thing to open a pitch
+with, because it's a real, citable government admission of the gap you're
+filling — not a hypothetical.
+
+  - Ministry officials physically inspect only ~5% of assisted NGO/institute
+    cases per year. The rest rely on the institute's own self-reported
+    half-yearly progress reports being taken largely at face value.
+  - Inspections are carried out by a patchwork of Ministry officials, and
+    "designated agencies" (National Institutes, Social Work Institutes,
+    universities) contracted state-by-state — not a dedicated, trained,
+    centrally-coordinated inspection workforce.
+  - The formal procedure document contains ZERO mention of CCTV, IT portals,
+    or video conferencing — despite the PMU scheme (a separate, newer
+    initiative run out of NISD) explicitly planning for "a network of CCTVs
+    and other electronic devices" as part of PM Unit modernization.
+  - The PMU itself is intentionally small: ~40 IT-literate fresh graduates
+    from top-ranked institutions, deployed across states. This is a
+    deliberately lean, tech-savvy workforce — not a large bureaucratic pool.
+    Total 5-year outlay: Rs 52.5 crore.
+  - Designated inspecting agencies are paid a flat Rs 3,000/month for record
+    keeping, and inspection-team remuneration is capped at 1% of the NGO's
+    total assistance — i.e., the existing process is already cost-conscious
+    almost to the point of being under-resourced for its stated scope.
+
+WHY THIS MATTERS FOR YOUR PITCH:
+  Your opening slide should not be "government needs better monitoring" in the
+  abstract. It should be: "Today, only 5% of institutes get physically
+  inspected in a given year, verification for the other 95% is a
+  self-reported PDF nobody cross-checks in real time, and the PMU tasked with
+  fixing this has just ~40 people nationwide." That is a concrete, sourced,
+  uncomfortable number — and it directly justifies why software (random
+  assignment, remote VC, risk-based triage) is the only way to multiply a
+  40-person team's effective reach without a proportional budget increase.
+  It also tells you who your actual user is: the app's primary field user is
+  a fresh graduate from a top college, comfortable with a modern mobile UI —
+  design for that persona, not for a stereotypical "low-tech government
+  official."
+
+
+PART 2 — CCTV / LIVE-FEED INTEGRATION: A RESOURCE-REALISTIC ROLLOUT STRATEGY
+------------------------------------------------------------------------------
+(This formalizes what we discussed in conversation — captured here so it's in
+the same document as the rest of the research.)
+
+THE CORE PROBLEM
+  Most DoSJE-funded institutes have no camera, an analog DVR with no internet
+  uplink, or unreliable rural connectivity. Designing for "every institute
+  streams live video to a national server 24/7" is not just expensive — it is
+  physically impossible for a large fraction of sites, and would eat the
+  entire scheme budget in bandwidth and hardware alone. Treating universal
+  live coverage as a prerequisite would stall the rollout for years.
+
+THE FIX: STOP TREATING CAMERA COVERAGE AS A GATE
+  1. Risk-tier the rollout, don't mandate uniform coverage.
+     High-risk / high-beneficiary-count institutes (exactly what the app's
+     risk score already ranks) get funded for proper camera integration
+     first — a few hundred sites in year one, not tens of thousands. Everyone
+     else stays on VC-call + physical/random inspection only, indefinitely if
+     needed. This is a stronger, more credible pitch than claiming
+     universal day-one coverage, and it's how real government rollouts
+     (Aadhaar seeding, DBT, PM-JAY) were actually phased.
+
+  2. Reuse existing hardware and cloud-relay services instead of mandating
+     new installs. Many child-care institutions already have CCTV mandated
+     under POCSO-linked state orders. Consumer NVR brands dominant in India
+     (Hikvision, Dahua, CP Plus) already ship their own cloud-relay services
+     (Hik-Connect, DMSS) that punch through home/office NAT without any new
+     infrastructure — integrate against those APIs instead of assuming raw
+     RTSP/ONVIF access is available everywhere.
+
+  3. For genuinely disconnected sites, use cheap SIM-based camera kits
+     (roughly Rs 3,000-5,000, self-contained 4G units, no local broadband
+     needed) rather than trying to wire broadband to every rural NGO. This is
+     the same hardware class already used in Nirbhaya-fund-linked Safe City
+     camera deployments — reuse that vendor ecosystem instead of a bespoke
+     build.
+
+  4. Snapshot-first, stream-on-demand architecture (already built in this
+     project's backend). Poll a lightweight snapshot every few minutes for
+     the grid view; only open a full video stream on-demand when an official
+     actually drills into one institute. This alone removes ~99% of the
+     bandwidth a naive "always-on stream" design would need.
+
+  5. Turn "no camera / no answer" into a governance signal, not a system
+     failure. If a camera is offline or a VC call goes unanswered, that
+     itself should raise the institute's risk score and trigger a physical
+     surprise inspection. This flips a resourcing constraint into an
+     incentive: institutes are motivated to stay reachable, and the system
+     degrades gracefully instead of silently doing nothing for
+     under-resourced sites.
+
+  6. Procurement mandates ONVIF/RTSP compliance going forward, not
+     retroactively. New camera purchases (funded under the scheme) must meet
+     the standard; old incompatible gear simply stays in a clearly-labelled
+     "non-integrated, physically/VC inspected" tier rather than blocking the
+     rollout.
+
+PITCH FRAMING: Present this explicitly as a phased-rollout slide, not a
+footnote. Judges evaluating "feasibility" and "cost-effectiveness" (both
+named SIH scoring criteria — see Part 5) respond well to teams that show
+they've thought about what happens when the infrastructure assumption fails,
+rather than teams that quietly assume every institute is camera-ready.
+
+
+PART 3 — DIFFERENTIATING FEATURE IDEAS (RANKED)
+--------------------------------------------------
+Each idea: what it is, why it stands out to a judge who has seen four other
+"AI + CCTV + dashboard" pitches today, how it would actually work, and how
+hard it is to get into a working demo versus a roadmap slide.
+
+--------------------------------------------------------------------------------
+3.1  BENEFICIARY-SIDE IVR VERIFICATION  ***top pick — most novel***
+--------------------------------------------------------------------------------
+WHAT: Nearly every team building this problem statement will design
+monitoring that flows through the institute — cameras at the institute, VC
+calls to institute staff, inspectors visiting the institute. All of that can
+be gamed by the institute itself (coach the beneficiaries, stage the room for
+the camera, have the "right" person answer the VC call). What almost nobody
+will build is a channel that talks to a BENEFICIARY directly, independent of
+the institute's cooperation.
+
+HOW IT WORKS: After a random inspection is assigned (or on a periodic random
+schedule), the system places an automated IVR call to a small random sample
+of the institute's REGISTERED beneficiary phone numbers (already collected at
+enrollment for most DoSJE schemes). A simple keypad-driven script — no data
+connection, no literacy required, works on any feature phone — asks 2-3
+questions: "Press 1 if you are currently receiving support from
+[Institute Name]." / "Press 2 if you have not visited in the last 30 days."
+Responses feed directly into the same anomaly pipeline the app already has
+(claimed vs. detected counts) as a THIRD, institute-independent data point,
+not just claimed-by-institute vs. detected-by-inspector.
+
+WHY IT STANDS OUT: It is the one verification channel that cannot be staged
+by the institute being inspected, and it costs a few paise per call, works in
+the most connectivity-poor parts of the country, and requires zero literacy
+or smartphone. It's also thematically perfect for a Ministry of SOCIAL
+JUSTICE problem statement — it puts the beneficiary, not just the inspector,
+at the center of the verification loop.
+
+PRECEDENT: IVR-for-inclusion at scale is proven in India — Gram Vaani's
+CGNet Swara and Mobile Vaani platforms, and IVR-based awareness campaigns
+that reached tens of thousands of low-literacy rural users via missed-call
+and keypress navigation.
+
+FEASIBILITY: A real IVR gateway (Exotel, Knowlarity, or Twilio) needs an
+account and a bit of setup time — probably too much for a hackathon demo
+window, but the pipeline is simple. For the DEMO, simulate it exactly the way
+the mobile app's existing `videoVerification.js` simulates WebRTC: build the
+real state machine and UI (call placed -> ringing -> answered -> keypress
+response recorded -> feeds anomaly score), clearly labelled as simulated,
+with the actual IVR gateway noted as a "swap this integration point"
+architecture decision. This mirrors your own codebase's established honesty
+convention around what's real vs. simulated.
+
+--------------------------------------------------------------------------------
+3.2  RISK-ADAPTIVE RANDOM SAMPLING ("INSTITUTIONAL TRUST SCORE" OVER TIME)
+--------------------------------------------------------------------------------
+WHAT: Right now (and in most competing teams' designs), an institute's risk
+score is a single mutable number and random assignment picks uniformly at
+random. A more sophisticated design tracks trust as a TIME SERIES and feeds
+it back into sampling frequency — institutes that repeatedly pass random
+inspections get inspected LESS often (lighter-touch, freeing PMU capacity for
+higher-risk sites); institutes with anomalies get sampled MORE often,
+automatically, until they rebuild trust.
+
+WHY IT STANDS OUT: This directly answers the resourcing question a judge will
+ask out loud: "You have ~40 PMU staff nationwide and thousands of institutes
+— how does random assignment scale?" The answer isn't "assign more staff,"
+it's "spend the fixed inspection budget where it statistically matters most."
+This is essentially a risk-adaptive sampling / multi-armed-bandit framing
+applied to inspection scheduling — a genuinely technical answer, not just a
+UI feature.
+
+HOW IT WORKS: Extend the existing risk_score into a rolling history per
+institute. Sampling weight = f(current risk score, volatility of recent
+scores, time since last inspection, "no-camera/no-answer" penalty from Part
+2). Institutes below a trust threshold get inspected on a tighter fixed
+cadence regardless of the random draw (mandatory floor), institutes above a
+trust ceiling get a longer minimum gap between inspections (so they're never
+fully "skipped" — every institute still gets audited eventually, just less
+frequently).
+
+FEASIBILITY: Straightforward to build on top of what already exists — the
+`Institute.risk_score` field just needs a history table and the
+`random-assign` endpoint's `choice()` call needs to become a weighted choice.
+Buildable within a hackathon timeframe.
+
+--------------------------------------------------------------------------------
+3.3  ON-DEVICE / EDGE HEADCOUNT VERIFICATION (PRIVACY-PRESERVING AI ATTENDANCE)
+--------------------------------------------------------------------------------
+WHAT: The problem statement explicitly names "AI-based anomaly and attendance
+analytics" as a required feature. Most teams will hand-wave this as "we'll
+run a headcount model on the CCTV feed" without addressing bandwidth or
+privacy. The differentiated version: run a lightweight person-detection model
+ON the capturing device itself (the inspector's phone during evidence
+capture, or a cheap edge box at the camera) so that only a NUMBER — the
+headcount — ever leaves the site, never raw video of beneficiaries.
+
+WHY IT STANDS OUT: It solves three problems the naive version doesn't:
+(1) bandwidth — no video upload needed just to get a count; (2) privacy /
+DPDP Act 2023 compliance — footage of vulnerable beneficiaries (children,
+elderly, disabled) never has to leave the premises for this specific
+purpose, which is a genuinely strong "we thought about data protection law"
+point to make explicitly in a pitch; (3) it gives real technical substance
+to the "AI attendance analytics" bullet in the problem statement instead of
+a manually-typed number, which is what most demos will actually ship.
+
+HOW IT WORKS: Standard person-detection (e.g., a MobileNet/YOLO-nano class
+model) is well within range of commodity edge hardware — published
+benchmarks show 95%+ accuracy on person-counting tasks even on very
+low-cost devices (ESP32-class microcontrollers, Raspberry Pi, or a mid-range
+Android phone's own NPU). For the mobile app: run inference locally during
+the evidence-capture step already in the inspection flow, auto-populate the
+`detected_count` field that currently must be typed in manually, and only
+transmit the resulting integer plus the evidence photo (which is already
+being captured and uploaded regardless).
+
+FEASIBILITY: A real on-device model (TensorFlow Lite / ONNX Runtime Mobile)
+is a genuine build task, not a five-minute add — but a pre-trained, publicly
+available person-detection model can be dropped in without training anything
+from scratch. If full on-device inference doesn't fit the hackathon timeline,
+demo the architecture and data flow with a clearly-labelled placeholder count
+generator, and be explicit in the pitch that the swap-in point is a single
+function boundary — this is honest and still earns credit for the design.
+
+--------------------------------------------------------------------------------
+3.4  SATELLITE CROSS-VERIFICATION VIA ISRO BHUVAN ("GHOST INSTITUTE" DETECTION)
+--------------------------------------------------------------------------------
+WHAT: Cross-reference an institute's registered GPS coordinates against
+ISRO's Bhuvan geoportal (India's own national geospatial platform, not a
+third-party map) to confirm a physical structure actually exists at the
+registered location, and flag institutes whose coordinates fall on empty
+land, a different land-use category, or don't match any built structure.
+
+WHY IT STANDS OUT: "Ghost" or paper NGOs that exist only on grant-disbursal
+paperwork are a documented failure mode in Indian welfare administration.
+Bhuvan already does exactly this kind of asset-mapping and zero-asset
+detection for MGNREGA (272 categories of public assets, including schools,
+anganwadi centres, community health centres — categories that overlap
+heavily with DoSJE institute types). Using Bhuvan specifically (rather than
+Google Maps) is also a strong pitch detail: it's a free, sovereign,
+already-live Government of India geospatial data source, which lands very
+well with judges evaluating a Ministry-sponsored problem statement.
+
+HOW IT WORKS: At institute onboarding (and periodically thereafter), pull
+the Bhuvan tile/asset layer for the registered coordinates and run a basic
+built-up-area / structure-presence check; flag mismatches for manual review
+rather than auto-rejecting (see Part 3.6 on avoiding SyRI-style overreach).
+
+FEASIBILITY: Bhuvan has public APIs and downloadable layers; a basic
+"does this coordinate fall inside a mapped built-up/asset polygon" check is
+achievable as a batch job, not a live per-request call. This is very
+buildable as a backend endpoint plus a "Verified / Unverified location" badge
+on the institute detail page already built in this project's dashboard.
+
+--------------------------------------------------------------------------------
+3.5  CRYPTOGRAPHIC HASH-CHAIN EVIDENCE LOG (NOT BUZZWORD "BLOCKCHAIN")
+--------------------------------------------------------------------------------
+WHAT: Every evidence record (photo/video hash + GPS + timestamp + inspector
+ID) gets SHA-256 hashed, and each new record's hash includes the previous
+record's hash — a simple hash chain. Any retroactive edit, deletion, or
+reordering of evidence becomes cryptographically detectable, because it
+breaks the chain.
+
+WHY IT STANDS OUT (as a JUDGING STRATEGY, not just a feature): A large
+fraction of hackathon teams will say "we'll use blockchain for tamper-proof
+audit trails" as a buzzword with no real design behind it — experienced
+judges are visibly fatigued by this. The differentiated move is precision:
+explicitly state in the pitch that a full distributed ledger with multiple
+independent validators is NOT what this problem needs (there's one trusted
+writer — the backend — not multiple mutually-distrusting parties), and that
+a hash chain gives the same tamper-evidence property at a fraction of the
+complexity and cost. This shows technical maturity and is more likely to
+survive a judge's follow-up question than a vague "we used blockchain"
+claim. Periodically publish/anchor the chain's current root hash somewhere
+externally-verifiable (even just a signed daily digest emailed to a
+central authority) for the "can an insider silently rewrite history" case.
+
+FEASIBILITY: A hash chain over the existing `Evidence` table is a small,
+concrete addition — a few lines per evidence-upload endpoint. Fully
+buildable within a hackathon.
+
+--------------------------------------------------------------------------------
+3.6  RESPONSIBLE-AI-BY-DESIGN SAFEGUARDS (EXPLICIT ANTI-"SyRI" FRAMING)
+--------------------------------------------------------------------------------
+WHAT: In 2020, a Dutch court banned SyRI, a secret government algorithm that
+risk-scored welfare recipients for fraud, ruling it violated the right to
+privacy under the European Convention on Human Rights. The court's core
+objections: the algorithm's logic was undisclosed, it was applied
+disproportionately to low-income and immigrant neighborhoods, and flagged
+individuals had no way to see or contest why they were flagged. This is
+now the canonical cautionary tale in AI-and-welfare policy circles.
+
+WHY IT STANDS OUT: Explicitly designing AGAINST this failure mode — and
+saying so, by name, in the pitch — is a strong differentiator for a Ministry
+of Social Justice and Empowerment problem statement specifically, where the
+entire point of the department is protecting vulnerable groups. It signals
+policy maturity that most purely-technical teams won't think to include.
+
+CONCRETE DESIGN COMMITMENTS TO STATE EXPLICITLY:
+  - No automatic consequence. An AI/anomaly flag always routes to a human
+    reviewer before any funding, status, or benefit action is taken — the
+    system recommends, a person decides. (Already true of this project's
+    architecture: `ai_analyze` raises an anomaly and adjusts a risk score,
+    it never auto-suspends anything.)
+  - Every flag is explainable in plain terms shown to the reviewer: "claimed
+    50, detected 30, 40% gap" — not an opaque score with no reasoning shown.
+  - The institute being flagged can see the flag and the evidence behind it,
+    and has a channel to respond before escalation — natural justice, not
+    silent risk-scoring.
+  - The risk-scoring criteria are published/auditable, not secret — the
+    opposite of SyRI's undisclosed-algorithm problem.
+  - Explicitly audit for geographic/demographic bias in flagging rates
+    periodically (SyRI's fatal flaw was disproportionate targeting of
+    specific neighborhoods).
+
+FEASIBILITY: This is largely a design-and-pitch commitment rather than a
+build task — cheap to add, disproportionately valuable in how it's received.
+
+--------------------------------------------------------------------------------
+3.7  LIVENESS / ANTI-REPLAY EVIDENCE CAPTURE
+--------------------------------------------------------------------------------
+WHAT: A cheap, no-ML mitigation against an inspector (or institute) submitting
+an old or stock photo as "current" evidence: require the capture screen to
+display a short-lived on-screen challenge (a rotating code, or the current
+server timestamp) that must be visibly captured in-frame, in addition to the
+geofence check that already exists in this project.
+
+WHY IT STANDS OUT: It's a genuinely cheap, five-minute-to-explain control
+that closes an obvious gaming vector nobody else is likely to have
+addressed, and it doesn't need any AI at all — good contrast to show judges
+you know when NOT to reach for a heavy solution.
+
+FEASIBILITY: Trivial to add to the existing evidence-capture screen in the
+mobile app.
+
+--------------------------------------------------------------------------------
+3.8  GRIEVANCE / BENEFICIARY FEEDBACK LOOP (PRAGATI-STYLE)
+--------------------------------------------------------------------------------
+WHAT: The Prime Minister's own PRAGATI platform (Pro-Active Governance and
+Timely Implementation) deliberately combines three functions in one system:
+grievance redressal, project monitoring, and program implementation
+tracking — plus video conferencing and geospatial dashboards. That is
+functionally very close to what this project already does (VC + dashboard +
+map), but PRAGATI adds one thing this project doesn't yet have: a citizen
+grievance channel that feeds the SAME monitoring pipeline as top-down
+inspection data.
+
+WHY IT STANDS OUT: Explicitly citing PRAGATI as the precedent architecture
+("we're applying the PRAGATI model one level down, from ministries to
+individual institutes") is a strong, judge-recognizable framing — it shows
+you researched how the government itself already does real-time monitoring
+at the top level, and you're extending that proven model rather than
+inventing an unfamiliar one. Paired with 3.1 (IVR), a beneficiary who
+suspects something wrong can also proactively report it, not just answer
+questions when called.
+
+FEASIBILITY: A simple grievance-submission endpoint (via the same IVR
+channel or a basic form) that creates an `Anomaly`-like record tagged
+"beneficiary-reported" is a light addition to the existing data model.
+
+
+PART 4 — PRIORITIZATION: DEMO NOW VS. ROADMAP SLIDE
+------------------------------------------------------
+Given a typical hackathon build window, here's a realistic split:
+
+BUILD FOR THE DEMO (all fit the existing codebase's patterns):
+  - 3.2 Risk-adaptive sampling — small backend change, high narrative payoff
+  - 3.5 Hash-chain evidence log — small backend change, sounds impressive,
+    is honest
+  - 3.7 Liveness/anti-replay capture — trivial UI addition
+  - 3.6 Responsible-AI commitments — no code, just explicit pitch content
+    (but make sure the existing "flag routes to human, never auto-suspends"
+    behavior is true and demoable)
+  - 3.1 IVR verification — build the full state machine + UI, clearly
+    labelled simulated (matches your `videoVerification.js` precedent)
+
+PUT ON THE ROADMAP SLIDE (real integration work, harder to fake honestly):
+  - 3.3 On-device headcount CV — demo the architecture/data flow; note the
+    specific model and framework you'd wire in
+  - 3.4 Bhuvan satellite verification — needs real API research/access;
+    describe the approach and show a mocked "Verified / Unverified" badge
+  - 3.8 Grievance loop — can be built if time allows, otherwise describe as
+    phase 2 alongside the IVR channel it shares infrastructure with
+
+
+PART 5 — WHAT SIH JUDGES ACTUALLY SCORE (SO YOU CAN MAP FEATURES TO IT)
+--------------------------------------------------------------------------
+Published guidance on SIH evaluation consistently centers on a structured
+scorecard covering: problem understanding, innovativeness of the solution,
+technical feasibility, cost-effectiveness, presentation quality, and
+real-world impact — and judges explicitly weigh the TEAM'S THOUGHT PROCESS,
+not just the final demo.
+
+MAP:
+  - "Problem understanding" -> Part 1's real inspection-procedure numbers
+    (5% coverage, PMU headcount, self-reported half-yearly data)
+  - "Innovativeness" -> 3.1 (IVR beneficiary verification) and 3.2
+    (risk-adaptive sampling) are the two least-likely-to-be-duplicated ideas
+  - "Feasibility / cost-effectiveness" -> Part 2's phased CCTV rollout
+    strategy, directly answers "how would this actually get funded and
+    deployed" instead of assuming infinite budget
+  - "Technical approach" -> 3.5's precise hash-chain-vs-blockchain framing,
+    3.3's edge-inference privacy argument
+  - "Impact" -> tie back to the Ministry's own "Expected Outcomes" bullets
+    from the problem statement (reduced fake reporting, better inspection
+    governance) using the concrete mechanisms above, not just restating the
+    outcome bullets
+
+
+PART 6 — SUGGESTED PITCH NARRATIVE ORDER
+-------------------------------------------
+  1. Open with the 5%-coverage stat and the ~40-person PMU — the real,
+     sourced problem, not an abstract one.
+  2. Show the dashboard + mobile app as the baseline solution (national /
+     state / institute hierarchy, random assignment, camera grid, VC calls).
+  3. Pivot to "but infrastructure isn't uniform" — present Part 2's phased
+     CCTV rollout as evidence of resourcing maturity.
+  4. Land the innovation section on 3.1 (IVR) as the headline differentiator
+     — it's the one idea judges are least likely to have seen twice already
+     today.
+  5. Close on 3.6's responsible-AI commitments, explicitly naming the SyRI
+     precedent — a memorable, thematically-appropriate note to end on for a
+     Ministry of Social Justice and Empowerment problem statement.
+
+
+================================================================================
+SOURCES
+================================================================================
+Government process & scheme details:
+  - DoSJE Inspection and Monitoring Procedure
+    https://socialjustice.gov.in/common/76650
+  - DoSJE PMU scheme advertisement/detail (staffing, budget, CCTV mention)
+    https://www.nisd.gov.in/advertisement/detailed_advertisement.pdf
+  - Information, Monitoring, Evaluation and Social Audit (I-MESA) guideline
+    https://socialjustice.gov.in/social-audit/public/report-doc/realted-material/i%20mesa%20guideline%20dosje.pdf
+  - DoSJE schemes listing
+    https://socialjustice.gov.in/schemes
+
+AI / fraud-detection precedent in Indian welfare systems:
+  - AI in Welfare Systems: Rethinking Facial Recognition in India's Welfare
+    Delivery (ORF) — https://www.orfonline.org/expert-speak/ai-in-welfare-systems-rethinking-facial-recognition-in-india-s-welfare-delivery
+  - Use of Entity Resolution in India (Amnesty International)
+    https://www.amnesty.org/en/latest/research/2024/04/entity-resolution-in-indias-welfare-digitalization/
+  - AI-Powered Fair Price Shop Optimization and Fraud Detection (IndiaAI)
+    https://aikosh.indiaai.gov.in/home/use-cases/details/ai_powered_fair_price_shop_optimization_and_fraud_detection.html
+
+SyRI / responsible-AI cautionary precedent:
+  - How Dutch activists got an invasive fraud detection algorithm banned
+    (AlgorithmWatch) — https://algorithmwatch.org/en/syri-netherlands-algorithm/
+  - Netherlands: Court Prohibits Government's Use of AI Software to Detect
+    Welfare Fraud (Library of Congress)
+    https://www.loc.gov/item/global-legal-monitor/2020-03-13/netherlands-court-prohibits-governments-use-of-ai-software-to-detect-welfare-fraud/
+  - Landmark ruling by Dutch court stops government attempts to spy on the
+    poor (OHCHR) — https://www.ohchr.org/en/press-releases/2020/02/landmark-ruling-dutch-court-stops-government-attempts-spy-poor-un-expert
+
+Edge / on-device computer vision:
+  - MiCrowd: Vision-Based Deep Crowd Counting on MCU
+    https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10098830/
+  - People Counting Using Computer Vision (Roboflow)
+    https://blog.roboflow.com/people-counting-computer-vision-software/
+
+ISRO Bhuvan geospatial platform:
+  - Bhuvan: How ISRO's Geospatial Platform is Transforming Governance (OGC)
+    https://www.ogc.org/blog-article/bhuvan-transforming-indias-governance-with-geospatial-insights/
+  - Bhuvan Indian Geo Platform of ISRO (IndiaAI)
+    https://indiaai.gov.in/article/bhuvan-indian-geo-platform-of-isro
+
+National real-time monitoring precedent (PRAGATI / e-Samiksha):
+  - PRAGATI (Pro-Active Governance and Timely Implementation) — ClearIAS
+    https://www.clearias.com/pragati/
+  - e-Samiksha (NIC Informatics)
+    https://informaticsweb.nic.in/news/esamiksha-plays-key-role-measure-performance-in-govt
+
+IVR / accessibility precedent for low-literacy, low-connectivity users:
+  - Experiencing IVR as a participatory medium: CGNet Swara (Mudliar &
+    Donner, 2015) — https://journals.sagepub.com/doi/10.1177/2050157915571591
+  - Mobile Governance in India — objectives, features, initiatives
+    https://vajiramandravi.com/current-affairs/mobile-governance/
+
+SIH judging criteria:
+  - Smart India Hackathon 2025-26: Guide for Students
+    https://www.talentd.in/articles/smart-india-hackathon
+  - SIH Navigator — problem statements & strategy guide
+    https://sih-nav.vercel.app/
+
+Responsible/Explainable AI governance framing:
+  - India AI Governance Guidelines (IndiaAI / PIB)
+    https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc2025115685601.pdf
+================================================================================
