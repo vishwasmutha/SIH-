@@ -118,7 +118,7 @@ export default function AlertsPage() {
               columns={[
                 { key: "id", header: "Alert", render: (a) => a.id },
                 { key: "sev", header: "Sev", render: (a) => <Badge tone={a.severity === "CRITICAL" ? "red" : a.severity === "HIGH" ? "orange" : "amber"}>{a.severity[0]}</Badge> },
-                { key: "inst", header: "Institute", render: (a) => <span className="truncate">{a.instituteName}</span> },
+                { key: "inst", header: "Institute", render: (a) => <span className="block max-w-[150px] truncate">{a.instituteName}</span> },
                 { key: "status", header: "Status", render: (a) => a.status },
               ]}
             />

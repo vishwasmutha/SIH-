@@ -124,6 +124,10 @@ body {
   padding: 9px 12px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+  white-space: nowrap;
+}
+.gov-table tbody td .whitespace-normal {
+  white-space: normal;
 }
 .gov-table tbody tr:hover {
   background: #f8fbff;

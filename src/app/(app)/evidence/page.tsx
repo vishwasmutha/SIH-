@@ -63,7 +63,7 @@ export default function EvidencePage() {
               columns={[
                 { key: "id", header: "Evidence ID", render: (r) => <span className="font-semibold text-gov-navy-900">{r.id}</span> },
                 { key: "type", header: "Type", render: (r) => <Badge tone="neutral">{r.type.replace(/_/g, " ")}</Badge> },
-                { key: "inst", header: "Institute", render: (r) => <span className="truncate">{r.instituteName}</span> },
+                { key: "inst", header: "Institute", render: (r) => <span className="block max-w-[260px] truncate">{r.instituteName}</span> },
                 { key: "insp", header: "Inspector", render: (r) => r.inspectorName },
                 { key: "inspId", header: "Inspection", render: (r) => r.inspectionId },
                 { key: "when", header: "Captured", render: (r) => formatDateTime(r.capturedAt), sortValue: (r) => r.capturedAt },

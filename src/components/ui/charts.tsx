@@ -6,6 +6,21 @@ import {
 } from "recharts";
 
 const AXIS = { fontSize: 10.5, fill: "#64748B" } as const;
+
+/** Single-line category tick — Recharts' default tick auto-wraps multi-word
+ * labels onto a second line regardless of the axis `width`, which staggers
+ * bars out of alignment with their labels. This renders one line and lets
+ * long labels truncate with an ellipsis instead. */
+function SingleLineTick({ x, y, payload, width }: { x?: number; y?: number; payload?: { value: string }; width?: number }) {
+  const maxChars = Math.max(6, Math.floor((width ?? 148) / 6.1));
+  const label = payload?.value ?? "";
+  const text = label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
+  return (
+    <text x={x} y={y} dy={3.5} textAnchor="end" fontSize={10.5} fill="#64748B">
+      {text}
+    </text>
+  );
+}
 const TOOLTIP = {
   contentStyle: {
     fontSize: 11.5, borderRadius: 8, border: "1px solid #E2E8F0", boxShadow: "0 12px 32px -16px rgba(15,23,42,.35)",
@@ -24,7 +39,7 @@ export function BarsChart({
         {horizontal ? (
           <>
             <XAxis type="number" tick={AXIS} axisLine={false} tickLine={false} />
-            <YAxis type="category" dataKey={nameKey} tick={AXIS} axisLine={false} tickLine={false} width={104} />
+            <YAxis type="category" dataKey={nameKey} tick={<SingleLineTick width={148} />} axisLine={false} tickLine={false} width={148} interval={0} />
           </>
         ) : (
           <>
