@@ -8,6 +8,8 @@ Three parts, one shared PostgreSQL database:
 
 Data submitted from the mobile app (via FastAPI) shows up live in the Next.js dashboard, and vice versa — both read/write the same Postgres tables.
 
+Once set up (see below), run **`start.bat`** on Windows to launch the dashboard, backend, and mobile bundler together, each in its own window.
+
 ## Prerequisites
 
 - Node.js 18+
