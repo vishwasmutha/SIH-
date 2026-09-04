@@ -230,6 +230,17 @@ export async function setAlertStatus(id: string, status: "OPEN" | "ACKNOWLEDGED"
   await db.update(alertsTable).set({ status }).where(eq(alertsTable.id, id));
 }
 
+export async function setEvidenceStatus(id: string, status: "VERIFIED" | "PENDING_REVIEW" | "FLAGGED") {
+  await db.update(evidenceTable).set({ status }).where(eq(evidenceTable.id, id));
+}
+
+export async function appendInspectionFinding(id: string, finding: Inspection["findings"][number]) {
+  const data = await getDataset(true);
+  const inspection = data.inspections.find((i) => i.id === id);
+  if (!inspection) return;
+  await db.update(inspectionsTable).set({ findings: [...inspection.findings, finding] }).where(eq(inspectionsTable.id, id));
+}
+
 export async function markNotificationsRead() {
   await db.update(notificationsTable).set({ read: true }).where(and(eq(notificationsTable.read, false), sql`1 = 1`));
 }

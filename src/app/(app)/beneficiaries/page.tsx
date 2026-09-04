@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/app-store";
 import { beneficiarySummary } from "@/lib/analytics";
 import { AiNotice, Badge, DataTable, DemoBadge, EmptyState, KpiCard, PageHeader, Panel, ProgressBar, Select } from "@/components/ui/kit";
@@ -10,6 +11,7 @@ import { formatCompact, formatNumber } from "@/lib/utils";
 import { Users } from "lucide-react";
 
 export default function BeneficiariesPage() {
+  const router = useRouter();
   const { data } = useAppStore();
   const [state, setState] = useState("ALL");
 
@@ -81,7 +83,7 @@ export default function BeneficiariesPage() {
             <DataTable
               rows={scoped.institutes.slice().sort((a, b) => a.groundTruthScore - b.groundTruthScore).slice(0, 60)}
               maxHeight={330}
-              onRowClick={(r) => (window.location.href = `/institutes/${r.id}`)}
+              onRowClick={(r) => router.push(`/institutes/${r.id}`)}
               columns={[
                 { key: "name", header: "Institute", render: (r) => (
                   <Link href={`/institutes/${r.id}`} className="font-semibold text-gov-navy-900 hover:underline">{r.name}</Link>

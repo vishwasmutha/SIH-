@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/app-store";
 import { AiNotice, Badge, DataTable, DemoBadge, KpiCard, PageHeader, Panel, ProgressBar, RadialScore, Select } from "@/components/ui/kit";
 import { BarsChart, RadarScoreChart, TrendChart } from "@/components/ui/charts";
@@ -9,6 +10,7 @@ import { useState } from "react";
 import { formatNumber } from "@/lib/utils";
 
 export default function OutcomesPage() {
+  const router = useRouter();
   const { data } = useAppStore();
   const [state, setState] = useState("ALL");
 
@@ -77,7 +79,7 @@ export default function OutcomesPage() {
           <DataTable
             rows={scoped.slice().sort((a, b) => a.outcomeScore - b.outcomeScore).slice(0, 80)}
             maxHeight={420}
-            onRowClick={(r) => (window.location.href = `/institutes/${r.id}`)}
+            onRowClick={(r) => router.push(`/institutes/${r.id}`)}
             columns={[
               { key: "name", header: "Institute", render: (r) => <span className="font-semibold text-gov-navy-900">{r.name}</span> },
               { key: "dist", header: "District", render: (r) => r.districtName },

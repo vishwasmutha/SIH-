@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { Alert, Dataset, DemoUser, Inspection, InspectionMode, InspectionStatus, Notification } from "@/lib/types";
 import { computeKpis, type Kpis } from "@/lib/analytics";
 
@@ -34,6 +35,8 @@ interface AppState {
   searchOpen: boolean;
   tick: number;
   liveFeed: boolean;
+  hasHydrated: boolean;
+  setHasHydrated: (v: boolean) => void;
   load: () => Promise<void>;
   setUser: (user: DemoUser) => void;
   logout: () => void;
@@ -49,7 +52,10 @@ interface AppState {
   startSurpriseInspection: (instituteId: string) => Promise<Record<string, unknown>>;
   advanceInspection: (id: string, status: InspectionStatus) => Promise<void>;
   markAlert: (id: string, status: Alert["status"]) => Promise<void>;
+  markEvidence: (id: string, status: "VERIFIED" | "PENDING_REVIEW" | "FLAGGED") => Promise<void>;
   startVideoCall: (inspectionId: string | null) => Promise<Record<string, unknown>>;
+  addObservation: (inspectionId: string, text: string) => Promise<void>;
+  escalateInspection: (inspectionId: string) => Promise<void>;
   markNotificationsRead: () => Promise<void>;
   runScenarioStep: () => Promise<void>;
   resetScenario: () => void;
@@ -60,7 +66,9 @@ function withLocalInspection(data: Dataset, inspection: Inspection): Dataset {
   return { ...data, inspections: [inspection, ...data.inspections.filter((i) => i.id !== inspection.id)] };
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
   status: "loading",
   data: null,
   kpis: null,
@@ -75,6 +83,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   searchOpen: false,
   tick: 0,
   liveFeed: true,
+  hasHydrated: false,
+  setHasHydrated: (v) => set({ hasHydrated: v }),
 
   load: async () => {
     set({ status: "loading", error: null });
@@ -204,6 +214,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     }).catch(() => undefined);
   },
 
+  markEvidence: async (id, status) => {
+    const data = get().data;
+    if (data) {
+      const next = { ...data, evidence: data.evidence.map((e) => (e.id === id ? { ...e, status } : e)) };
+      set({ data: next });
+    }
+    await fetch("/api/evidence", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status, officer: get().user?.name }),
+    }).catch(() => undefined);
+  },
+
   startVideoCall: async (inspectionId) => {
     const res = await fetch("/api/video-call", {
       method: "POST",
@@ -211,6 +234,33 @@ export const useAppStore = create<AppState>((set, get) => ({
       body: JSON.stringify({ inspectionId, officer: get().user?.name }),
     });
     return (await res.json()) as Record<string, unknown>;
+  },
+
+  addObservation: async (inspectionId, text) => {
+    const data = get().data;
+    if (data) {
+      const next: Dataset = {
+        ...data,
+        inspections: data.inspections.map((i) =>
+          i.id === inspectionId ? { ...i, findings: [...i.findings, { label: "Officer observation", severity: "OK" as const, text }] } : i
+        ),
+      };
+      set({ data: next, kpis: computeKpis(next) });
+    }
+    await fetch(`/api/inspections/${inspectionId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ observation: text, officer: get().user?.name }),
+    }).catch(() => undefined);
+  },
+
+  escalateInspection: async (inspectionId) => {
+    await fetch(`/api/inspections/${inspectionId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ escalate: true, officer: get().user?.name }),
+    }).catch(() => undefined);
+    await get().refresh();
   },
 
   markNotificationsRead: async () => {
@@ -246,4 +296,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ assistantOpen: false });
     if (typeof window !== "undefined") window.location.assign(href);
   },
-}));
+    }),
+    {
+      name: "jandrishti-session",
+      storage: createJSONStorage(() => sessionStorage),
+      partialize: (state) => ({ user: state.user }),
+      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+    }
+  )
+);

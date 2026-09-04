@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppStore } from "@/store/app-store";
 import { AiNotice, Badge, Btn, DataTable, DemoBadge, EmptyState, KeyValue, PageHeader, Panel, ProgressBar, RadialScore, RiskPill, StatusDot, Tabs } from "@/components/ui/kit";
@@ -30,6 +30,7 @@ const TABS = [
 
 export default function InstituteDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params?.id ?? "";
   const { data, setAssistantOpen } = useAppStore();
   const [tab, setTab] = useState("overview");
@@ -203,7 +204,7 @@ export default function InstituteDetailPage() {
                 <DataTable
                   rows={inspections}
                   maxHeight={480}
-                  onRowClick={(r) => (window.location.href = `/inspections/${r.id}`)}
+                  onRowClick={(r) => router.push(`/inspections/${r.id}`)}
                   columns={[
                     { key: "id", header: "Inspection", render: (r) => <Link href={`/inspections/${r.id}`} className="font-semibold text-gov-navy-900 hover:underline">{r.id}</Link> },
                     { key: "insp", header: "Inspector", render: (r) => r.inspectorName },

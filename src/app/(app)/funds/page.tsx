@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/app-store";
 import { fundSummary } from "@/lib/analytics";
 import { Badge, Btn, DataTable, DemoBadge, KpiCard, PageHeader, Panel, ProgressBar, Select, Tabs } from "@/components/ui/kit";
@@ -10,6 +11,7 @@ import { formatINR, formatINRFromCrore, formatNumber } from "@/lib/utils";
 import { AlertTriangle, IndianRupee, TrendingUp } from "lucide-react";
 
 export default function FundsPage() {
+  const router = useRouter();
   const { data } = useAppStore();
   const [state, setState] = useState("ALL");
   const [tab, setTab] = useState("flow");
@@ -112,7 +114,7 @@ export default function FundsPage() {
             <DataTable
               rows={records.slice(0, 100)}
               maxHeight={520}
-              onRowClick={(r) => (window.location.href = `/institutes/${r.instituteId}`)}
+              onRowClick={(r) => router.push(`/institutes/${r.instituteId}`)}
               columns={[
                 { key: "inst", header: "Institute", render: (r) => <Link href={`/institutes/${r.instituteId}`} className="font-semibold text-gov-navy-900 hover:underline">{r.instituteName}</Link> },
                 { key: "scheme", header: "Scheme", render: (r) => <span className="text-[11px] text-slate-600">{r.scheme.length > 34 ? `${r.scheme.slice(0, 32)}…` : r.scheme}</span> },

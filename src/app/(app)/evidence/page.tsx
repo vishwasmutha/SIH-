@@ -5,11 +5,11 @@ import { useAppStore } from "@/store/app-store";
 import { Badge, Btn, DataTable, DemoBadge, EmptyState, KpiCard, KeyValue, Modal, PageHeader, Panel, ProgressBar, Select } from "@/components/ui/kit";
 import { DonutChart } from "@/components/ui/charts";
 import { EvidenceChain } from "@/components/domain/blocks";
-import { formatDateTime, formatNumber } from "@/lib/utils";
+import { downloadFile, formatDateTime, formatNumber } from "@/lib/utils";
 import { Fingerprint, FolderLock, ShieldCheck } from "lucide-react";
 
 export default function EvidencePage() {
-  const { data } = useAppStore();
+  const { data, markEvidence } = useAppStore();
   const [status, setStatus] = useState("ALL");
   const [type, setType] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -140,9 +140,13 @@ export default function EvidencePage() {
               <p className="mt-1 text-[11.5px] leading-relaxed text-slate-700">{detail.aiNote}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Btn size="sm" variant="navy">Approve evidence</Btn>
-              <Btn size="sm" variant="secondary">Request re-capture</Btn>
-              <Btn size="sm" variant="ghost">Download manifest</Btn>
+              <Btn size="sm" variant="navy" disabled={detail.status === "VERIFIED"} onClick={() => void markEvidence(detail.id, "VERIFIED")}>
+                {detail.status === "VERIFIED" ? "Approved" : "Approve evidence"}
+              </Btn>
+              <Btn size="sm" variant="secondary" disabled={detail.status === "FLAGGED"} onClick={() => void markEvidence(detail.id, "FLAGGED")}>
+                {detail.status === "FLAGGED" ? "Re-capture requested" : "Request re-capture"}
+              </Btn>
+              <Btn size="sm" variant="ghost" onClick={() => downloadFile(`${detail.id}-manifest.json`, JSON.stringify(detail, null, 2), "application/json")}>Download manifest</Btn>
             </div>
           </div>
         </Modal>

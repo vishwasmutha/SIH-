@@ -1,25 +1,29 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppStore } from "@/store/app-store";
 import { Badge, Btn, DemoBadge, EmptyState, KeyValue, Modal, PageHeader, Panel, ProgressBar, StatusDot, Tabs } from "@/components/ui/kit";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { EvidenceChain, InstituteLink, InspectionStatusBadge, WorkflowTimeline } from "@/components/domain/blocks";
 import { stateRollups } from "@/lib/analytics";
-import { cn, formatDateTime, formatNumber, relativeTime } from "@/lib/utils";
+import { cn, downloadFile, formatDateTime, formatNumber, relativeTime } from "@/lib/utils";
 import { Bot, Camera, ClipboardCheck, Crosshair, FileText, MapPin, Mic, PhoneOff, Radio, ScreenShare, ShieldAlert, Video as VideoIcon } from "lucide-react";
 
 const ACTIVE = ["ASSIGNED", "EN_ROUTE", "ARRIVED", "GEOFENCE_VERIFIED", "INSPECTION_ACTIVE", "EVIDENCE_CAPTURE"];
 
 export default function InspectionDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params?.id ?? "";
-  const { data, advanceInspection, startVideoCall } = useAppStore();
+  const { data, advanceInspection, startVideoCall, addObservation, escalateInspection } = useAppStore();
   const [tab, setTab] = useState("live");
   const [vc, setVc] = useState<Record<string, unknown> | null>(null);
   const [vcBusy, setVcBusy] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [cameraOn, setCameraOn] = useState(true);
+  const [screenSharing, setScreenSharing] = useState(false);
 
   const inspection = data?.inspections.find((i) => i.id === id);
   const institute = data?.institutes.find((i) => i.id === inspection?.instituteId);
@@ -37,9 +41,31 @@ export default function InspectionDetailPage() {
 
   async function initiateVc() {
     setVcBusy(true);
+    setMuted(false);
+    setCameraOn(true);
+    setScreenSharing(false);
     const res = await startVideoCall(inspection!.id);
     setVc(res);
     setVcBusy(false);
+  }
+
+  async function captureEvidenceInCall() {
+    await advanceInspection(inspection!.id, "EVIDENCE_CAPTURE");
+  }
+
+  function addObservationPrompt() {
+    const text = window.prompt("Add an observation for this inspection:");
+    if (text && text.trim()) void addObservation(inspection!.id, text.trim());
+  }
+
+  function downloadReport() {
+    const report = {
+      inspectionId: inspection!.id, institute: institute!.name, state: institute!.stateName, district: institute!.districtName,
+      status: inspection!.status, score: inspection!.score, riskBefore: inspection!.riskBefore, riskAfter: inspection!.riskAfter,
+      evidenceCount: inspection!.evidenceCount, occupancyObserved: inspection!.occupancyObserved,
+      durationMinutes: inspection!.durationMinutes, findings: inspection!.findings, generatedAt: new Date().toISOString(),
+    };
+    downloadFile(`${inspection!.id}-report.json`, JSON.stringify(report, null, 2), "application/json");
   }
 
   return (
@@ -52,7 +78,7 @@ export default function InspectionDetailPage() {
           <>
             <DemoBadge />
             <InspectionStatusBadge status={inspection.status} />
-            <Btn size="sm" variant="secondary" icon={<Camera size={12} />} onClick={() => (window.location.href = `/live-monitoring?institute=${institute.id}`)}>CCTV</Btn>
+            <Btn size="sm" variant="secondary" icon={<Camera size={12} />} onClick={() => router.push(`/live-monitoring?institute=${institute.id}`)}>CCTV</Btn>
             <Btn size="sm" variant="secondary" icon={<VideoIcon size={12} />} disabled={vcBusy} onClick={() => void initiateVc()}>{vcBusy ? "Starting…" : "Random VC"}</Btn>
           </>
         }
@@ -212,9 +238,11 @@ export default function InspectionDetailPage() {
                             : "Observations are broadly consistent with reported data. Recommended: routine monitoring cycle with annual verification."}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <Btn size="sm" variant="navy">Approve recommendation</Btn>
-                          <Btn size="sm" variant="secondary">Escalate to state</Btn>
-                          <Btn size="sm" variant="ghost">Download report</Btn>
+                          <Btn size="sm" variant="navy" disabled={inspection.status === "CLOSED"} onClick={() => void advanceInspection(inspection.id, "CLOSED")}>
+                            {inspection.status === "CLOSED" ? "Recommendation approved" : "Approve recommendation"}
+                          </Btn>
+                          <Btn size="sm" variant="secondary" onClick={() => void escalateInspection(inspection.id)}>Escalate to state</Btn>
+                          <Btn size="sm" variant="ghost" onClick={downloadReport}>Download report</Btn>
                         </div>
                       </Panel>
                       <KeyValue cols={3} items={[
@@ -303,11 +331,11 @@ export default function InspectionDetailPage() {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Btn size="sm" variant="secondary" icon={<Mic size={12} />}>Mute</Btn>
-            <Btn size="sm" variant="secondary" icon={<VideoIcon size={12} />}>Camera</Btn>
-            <Btn size="sm" variant="secondary" icon={<ScreenShare size={12} />}>Screen</Btn>
-            <Btn size="sm" variant="primary" icon={<FileText size={12} />}>Capture evidence</Btn>
-            <Btn size="sm" variant="secondary" icon={<Bot size={12} />}>Add observation</Btn>
+            <Btn size="sm" variant={muted ? "danger" : "secondary"} icon={<Mic size={12} />} onClick={() => setMuted((m) => !m)}>{muted ? "Unmute" : "Mute"}</Btn>
+            <Btn size="sm" variant={cameraOn ? "secondary" : "danger"} icon={<VideoIcon size={12} />} onClick={() => setCameraOn((c) => !c)}>{cameraOn ? "Camera" : "Camera off"}</Btn>
+            <Btn size="sm" variant={screenSharing ? "primary" : "secondary"} icon={<ScreenShare size={12} />} onClick={() => setScreenSharing((s) => !s)}>{screenSharing ? "Stop sharing" : "Screen"}</Btn>
+            <Btn size="sm" variant="primary" icon={<FileText size={12} />} onClick={() => void captureEvidenceInCall()}>Capture evidence</Btn>
+            <Btn size="sm" variant="secondary" icon={<Bot size={12} />} onClick={addObservationPrompt}>Add observation</Btn>
             <Btn size="sm" variant="danger" icon={<PhoneOff size={12} />} onClick={() => setVc(null)}>End call</Btn>
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDataset } from "@/server/data";
+import { getDataset, invalidateCache, logAudit, setEvidenceStatus } from "@/server/data";
 
 export const dynamic = "force-dynamic";
 
@@ -21,4 +21,17 @@ export async function GET(request: Request) {
     byStatus: (["VERIFIED", "PENDING_REVIEW", "FLAGGED"] as const).map((s) => ({ status: s, count: rows.filter((e) => e.status === s).length })),
     evidence: rows.slice(0, Number(url.searchParams.get("limit") ?? 120)),
   });
+}
+
+export async function PATCH(request: Request) {
+  const body = (await request.json()) as { id?: string; status?: "VERIFIED" | "PENDING_REVIEW" | "FLAGGED"; officer?: string };
+  if (!body.id || !body.status) return NextResponse.json({ error: "id and status required" }, { status: 400 });
+  await setEvidenceStatus(body.id, body.status);
+  await logAudit({
+    user: body.officer ?? "Dr. A. Raghavan, IAS", role: "NATIONAL_ADMIN",
+    action: body.status === "VERIFIED" ? "Evidence approved" : body.status === "FLAGGED" ? "Evidence flagged for re-capture" : "Evidence marked pending review",
+    entity: "EVIDENCE", entityId: body.id,
+  });
+  invalidateCache();
+  return NextResponse.json({ ok: true, id: body.id, status: body.status });
 }

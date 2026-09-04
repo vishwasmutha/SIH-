@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDataset, invalidateCache, logAudit, updateInspectionStatus } from "@/server/data";
+import { appendInspectionFinding, getDataset, invalidateCache, logAudit, pushNotification, updateInspectionStatus } from "@/server/data";
 import type { InspectionStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +22,36 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
 /** Status transitions pushed by the Inspector Mobile Application. */
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const body = (await request.json()) as { status?: InspectionStatus; occupancyObserved?: number; evidenceCount?: number; officer?: string };
+  const body = (await request.json()) as { status?: InspectionStatus; occupancyObserved?: number; evidenceCount?: number; officer?: string; observation?: string; escalate?: boolean };
   const data = await getDataset();
   const inspection = data.inspections.find((i) => i.id === id);
-  if (!inspection || !body.status) return NextResponse.json({ error: "Inspection or status missing" }, { status: 400 });
+  if (!inspection) return NextResponse.json({ error: "Inspection not found" }, { status: 404 });
+
+  if (body.escalate) {
+    await logAudit({
+      user: body.officer ?? "Dr. A. Raghavan, IAS", role: "NATIONAL_ADMIN",
+      action: "Escalated to state government", entity: "INSPECTION", entityId: id,
+    });
+    await pushNotification({
+      severity: "MEDIUM", title: "Inspection escalated to state",
+      detail: `${id} · ${inspection.instituteName} escalated for state-level review.`,
+      link: `/inspections/${id}`,
+    });
+    invalidateCache();
+    return NextResponse.json({ ok: true, inspectionId: id, escalated: true });
+  }
+
+  if (body.observation) {
+    await appendInspectionFinding(id, { label: "Officer observation", severity: "OK", text: body.observation });
+    await logAudit({
+      user: body.officer ?? "Dr. A. Raghavan, IAS", role: "NATIONAL_ADMIN",
+      action: "Observation added", entity: "INSPECTION", entityId: id,
+    });
+    invalidateCache();
+    return NextResponse.json({ ok: true, inspectionId: id });
+  }
+
+  if (!body.status) return NextResponse.json({ error: "status or observation required" }, { status: 400 });
 
   const patch: Parameters<typeof updateInspectionStatus>[2] = {};
   if (body.status === "ARRIVED" || body.status === "INSPECTION_ACTIVE") patch.geofenceVerified = true;

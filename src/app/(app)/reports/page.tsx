@@ -5,7 +5,7 @@ import { useAppStore } from "@/store/app-store";
 import { beneficiarySummary, complaintAnalytics, computeKpis, cctvHealth, fundSummary, riskDistribution, stateRollups } from "@/lib/analytics";
 import { Badge, Btn, DataTable, DemoBadge, EmptyState, PageHeader, Panel, ProgressBar, Select } from "@/components/ui/kit";
 import { DonutChart } from "@/components/ui/charts";
-import { formatDateTime, formatINRFromCrore, formatNumber } from "@/lib/utils";
+import { downloadFile, formatDateTime, formatINRFromCrore, formatNumber, toCsvRow } from "@/lib/utils";
 import { Download, FileBarChart, FileText, Printer, Table } from "lucide-react";
 
 const REPORTS = [
@@ -71,8 +71,12 @@ export default function ReportsPage() {
               <Select className="w-full" label="Granularity" value={granularity} onChange={setGranularity} options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }, { value: "quarterly", label: "Quarterly" }]} />
               <Btn variant="navy" size="sm" className="w-full" icon={<FileBarChart size={12} />} onClick={() => setGenerated(true)}>Generate report</Btn>
               <div className="flex gap-2">
-                <Btn variant="secondary" size="sm" className="flex-1" icon={<Download size={11} />}>Export PDF</Btn>
-                <Btn variant="secondary" size="sm" className="flex-1" icon={<Table size={11} />}>Export CSV</Btn>
+                <Btn variant="secondary" size="sm" className="flex-1" icon={<Download size={11} />} onClick={() => { setGenerated(true); window.print(); }}>Export PDF</Btn>
+                <Btn variant="secondary" size="sm" className="flex-1" icon={<Table size={11} />} onClick={() => {
+                  const header = toCsvRow(["Institute", "State", "Risk", "Ground truth", "Main factor", "Recommended action"]);
+                  const lines = rows.map((r) => toCsvRow([r.name, r.stateName, r.riskScore, r.groundTruthScore, r.mainRiskFactor, r.recommendedAction.replace(/_/g, " ")]));
+                  downloadFile(`${report.key}-report.csv`, [header, ...lines].join("\n"), "text/csv");
+                }}>Export CSV</Btn>
               </div>
             </div>
           </Panel>

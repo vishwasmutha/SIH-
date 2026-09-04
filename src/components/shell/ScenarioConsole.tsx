@@ -11,7 +11,7 @@ const FLAGSHIP = "INS-KA-10427";
 
 export function ScenarioConsole({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
-  const { data, scenarioStep, scenarioInspectionId, startSurpriseInspection, runScenarioStep, resetScenario, startVideoCall } = useAppStore();
+  const { data, scenarioStep, scenarioInspectionId, startSurpriseInspection, runScenarioStep, resetScenario, startVideoCall, advanceInspection, addObservation } = useAppStore();
   const [busy, setBusy] = useState(false);
   const [vcOpen, setVcOpen] = useState<Record<string, unknown> | null>(null);
   const institute = data?.institutes.find((i) => i.id === FLAGSHIP);
@@ -184,8 +184,11 @@ export function ScenarioConsole({ open, onClose }: { open: boolean; onClose: () 
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Btn icon={<Phone size={11} />} variant="secondary">Capture evidence</Btn>
-            <Btn variant="ghost">Add observation</Btn>
+            <Btn icon={<Phone size={11} />} variant="secondary" onClick={() => scenarioInspectionId && void advanceInspection(scenarioInspectionId, "EVIDENCE_CAPTURE")}>Capture evidence</Btn>
+            <Btn variant="ghost" onClick={() => {
+              const text = window.prompt("Add an observation for this inspection:");
+              if (text && text.trim() && scenarioInspectionId) void addObservation(scenarioInspectionId, text.trim());
+            }}>Add observation</Btn>
             <Btn variant="danger" onClick={() => setVcOpen(null)}>End call</Btn>
           </div>
         </Modal>
