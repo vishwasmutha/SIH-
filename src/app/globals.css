@@ -56,38 +56,46 @@ body {
   scrollbar-color: #cbd5e1 transparent;
 }
 
-/* ---- surfaces ---- */
-.card {
-  background: #fff;
-  border: 1px solid #e4e9f0;
-  border-radius: 10px;
-  box-shadow: var(--shadow-card);
-}
+/* ---- surfaces ----
+ * Wrapped in @layer components so Tailwind utilities (bg-white/[…],
+ * border-white/…, etc.) can still override these when combined on the
+ * same element — unlayered CSS otherwise always wins over @layer
+ * utilities regardless of specificity or source order, which silently
+ * forced every ".card" surface to an opaque white background.
+ */
+@layer components {
+  .card {
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
+  }
 
-.card-hover {
-  transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
-}
-.card-hover:hover {
-  box-shadow: var(--shadow-panel);
-  border-color: #cdd7e3;
-  transform: translateY(-1px);
-}
+  .card-hover {
+    transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  }
+  .card-hover:hover {
+    box-shadow: var(--shadow-panel);
+    border-color: #cdd7e3;
+    transform: translateY(-1px);
+  }
 
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e8edf3;
-}
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e8edf3;
+  }
 
-.eyebrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #64748b;
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
 }
 
 /* ---- tables ---- */
