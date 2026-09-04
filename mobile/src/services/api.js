@@ -11,7 +11,7 @@
  * API_BASE_URL). No UI component needs to change.
  */
 
-import { DEMO_MODE, HTTP_TIMEOUT_MS, apiUrl } from "../config";
+import { API_BASE_URL, DEMO_MODE, HTTP_TIMEOUT_MS, apiUrl } from "../config";
 import { UploadType, File } from "expo-file-system";
 import { normaliseInspection } from "../models";
 import { API_URL_PATTERN } from "../config";
