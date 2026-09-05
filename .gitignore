@@ -1,5 +1,6 @@
 # Node / Next.js generated files
 node_modules/
+**/node_modules/
 .next/
 out/
 next-env.d.ts
@@ -12,9 +13,11 @@ mobile/.expo/
 
 # Python generated files
 __pycache__/
+**/__pycache__/
 *.py[cod]
 .venv/
 venv/
+*.log
 
 # Backend runtime data (regenerated locally, not shared)
 backend/uploads/

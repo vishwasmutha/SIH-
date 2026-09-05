@@ -7,8 +7,12 @@ import type { Camera } from "@/lib/types";
 import { AiNotice, Badge, Btn, DemoBadge, EmptyState, KeyValue, Modal, PageHeader, Panel, ProgressBar, Select, StatusDot } from "@/components/ui/kit";
 import { BarsChart, TrendChart } from "@/components/ui/charts";
 import { SimulatedCctv } from "@/components/cctv/SimulatedCctv";
+import { LiveCctv, LiveCctvCard } from "@/components/cctv/LiveCctv";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Camera as CameraIcon, Cpu, Radio, Signal, Video, WifiOff } from "lucide-react";
+
+/** Sentinel camera ID for the real AI engine feed */
+const AI_ENGINE_CAMERA_ID = "CAM-AI-ENGINE";
 
 const ANOMALY_LABEL: Record<string, { label: string; tone: "red" | "amber" | "blue" }> = {
   ATTENDANCE_MISMATCH: { label: "Attendance mismatch", tone: "red" },
@@ -27,6 +31,64 @@ export function CctvLiveModal({ cameraId, onClose }: { cameraId: string | null; 
     const res = await fetch(`/api/cctv/${id}/stream`);
     setStreamInfo(await res.json());
   }
+
+  /* ── AI Engine dedicated modal ─────────────────────────────────────────── */
+  if (cameraId === AI_ENGINE_CAMERA_ID) {
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        width="max-w-6xl"
+        title="AI Engine · Real-Time YOLOv8 Person Detection"
+        subtitle="CAM-AI-ENGINE · Hope Foundation · IP Webcam 192.168.0.194:8080 · YOLOv8n (:8082)"
+        actions={<Badge tone="green">● LIVE FEED</Badge>}
+      >
+        <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+          <div className="space-y-3">
+            <LiveCctv height={370} />
+            <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1.5">
+              <Radio size={13} className="text-emerald-600" />
+              <p className="text-[11px] font-semibold text-emerald-900">REAL AI ENGINE FEED — YOLOv8 person detection running on your IP Webcam stream</p>
+              <span className="ml-auto text-[10px] text-emerald-800">Pipeline: IP Webcam → OpenCV → YOLOv8 → MJPEG (:8082)</span>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <Panel title="AI vision pipeline" subtitle="Real-time person detection on live video">
+              <ol className="space-y-1.5 text-[11.5px] text-slate-600">
+                {["IP Webcam (192.168.0.194:8080)", "OpenCV VideoCapture", "YOLOv8n person detection", "Bounding box annotation", "MJPEG stream encoding (:8082)", "Telemetry POST to dashboard", "Live dashboard overlay"].map((s, i) => (
+                  <li key={s} className="flex items-center gap-2">
+                    <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-emerald-700 text-[9.5px] font-bold text-white">{i + 1}</span>
+                    {s}
+                    {i === 2 && <Cpu size={11} className="text-emerald-500" />}
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2.5">
+                <StatusDot tone="green" label="AI vision ACTIVE" pulse />
+                <StatusDot tone="blue" label="YOLOv8n — nano model for real-time speed" />
+                <StatusDot tone="slate" label="Confidence threshold: 35%" />
+              </div>
+            </Panel>
+            <Panel title="Stream configuration" subtitle="AI engine connection details">
+              <KeyValue cols={2} items={[
+                { label: "Source", value: "IP Webcam" },
+                { label: "Source URL", value: "192.168.0.194:8080" },
+                { label: "Model", value: "YOLOv8n" },
+                { label: "MJPEG port", value: "8082" },
+                { label: "Detection class", value: "Person (class 0)" },
+                { label: "Telemetry interval", value: "~1.5s" },
+              ]} />
+            </Panel>
+            <AiNotice>
+              This is a real AI detection feed from your IP Webcam. The YOLOv8 engine detects persons with bounding boxes
+              and confidence scores. No facial recognition or personal identification is performed.
+            </AiNotice>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+
   if (!cameraId || !camera) return null;
 
   const anomaly = camera.anomaly ? ANOMALY_LABEL[camera.anomaly] : null;
@@ -48,12 +110,25 @@ export function CctvLiveModal({ cameraId, onClose }: { cameraId: string | null; 
     >
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <div className="space-y-3">
-          <SimulatedCctv camera={camera} height={330} />
-          <div className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5">
-            <AlertTriangle size={13} className="text-amber-600" />
-            <p className="text-[11px] font-semibold text-amber-900">SIMULATED FEED — demonstration render, not a government CCTV stream.</p>
-            <span className="ml-auto text-[10px] text-amber-800">Production: RTSP → media gateway → WebRTC (HLS fallback)</span>
-          </div>
+          {cameraId === AI_ENGINE_CAMERA_ID ? (
+            <>
+              <LiveCctv height={330} />
+              <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1.5">
+                <Radio size={13} className="text-emerald-600" />
+                <p className="text-[11px] font-semibold text-emerald-900">REAL AI ENGINE FEED — YOLOv8 person detection on IP Webcam stream (192.168.0.194:8080)</p>
+                <span className="ml-auto text-[10px] text-emerald-800">Pipeline: IP Webcam → YOLOv8 → MJPEG (:8082)</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <SimulatedCctv camera={camera} height={330} />
+              <div className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5">
+                <AlertTriangle size={13} className="text-amber-600" />
+                <p className="text-[11px] font-semibold text-amber-900">SIMULATED FEED — demonstration render, not a government CCTV stream.</p>
+                <span className="ml-auto text-[10px] text-amber-800">Production: RTSP → media gateway → WebRTC (HLS fallback)</span>
+              </div>
+            </>
+          )}
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
@@ -258,6 +333,11 @@ export default function LiveMonitoringPage() {
               ))}
             </div>
             <Select label="State" value={state} onChange={setState} options={[{ value: "ALL", label: "All states" }, ...data.states.map((s) => ({ value: s.code, label: s.name }))]} />
+          </div>
+
+          {/* ── AI Engine Real Feed Card (always shown at top) ── */}
+          <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+            <LiveCctvCard onOpen={() => setOpenCamera(AI_ENGINE_CAMERA_ID)} />
           </div>
 
           {cameras.length === 0 ? (

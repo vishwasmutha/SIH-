@@ -39,13 +39,22 @@ SECRET = os.getenv("JWT_SECRET", "change-this-demo-secret")
 # Without it, FastAPI falls back to a fully self-contained local SQLite copy
 # of the same table shapes, so the backend still runs standalone.
 DATABASE_URL = os.getenv("DATABASE_URL")
-SHARED_DB_ENABLED = bool(DATABASE_URL)
+SHARED_DB_ENABLED = False
+engine = None
 
-engine = (
-    create_engine(DATABASE_URL)
-    if DATABASE_URL
-    else create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
-)
+if DATABASE_URL:
+    try:
+        engine = create_engine(DATABASE_URL)
+        with engine.connect() as conn:
+            pass
+        SHARED_DB_ENABLED = True
+    except Exception as e:
+        print(f"[WARN] PostgreSQL connection unavailable ({e}). Using local SQLite: {DB_PATH}")
+        engine = None
+
+if not engine:
+    engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

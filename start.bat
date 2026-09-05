@@ -19,15 +19,17 @@ if not exist "%ROOT%.env.local" (
     exit /b 1
 )
 
-echo Starting dashboard, backend, and mobile bundler in separate windows...
+echo Starting dashboard, backend, mobile bundler, and AI engine in separate windows...
 
 start "Dashboard (Next.js - :3000)" cmd /k "cd /d "%ROOT%" && npm run dev"
 start "Backend (FastAPI - :8000)" cmd /k "cd /d "%ROOT%backend" && python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
 start "Mobile (Expo - :8081)" cmd /k "cd /d "%ROOT%mobile" && npx expo start"
+start "AI Engine (YOLOv8 - :8082)" cmd /k "cd /d "%ROOT%ai engine" && python run_live_detector.py --source http://192.168.0.194:8080"
 
 echo.
 echo   Dashboard: http://localhost:3000
 echo   Backend:   http://localhost:8000/api/health
+echo   AI Engine: http://localhost:8082/stream  (YOLOv8 MJPEG)
 echo   Mobile:    scan the QR code in the Expo window with Expo Go
 echo              (phone must be on the same Wi-Fi network)
 echo.

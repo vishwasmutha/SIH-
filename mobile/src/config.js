@@ -16,7 +16,7 @@
  * ---------------------------------------------------------------
  */
 
-export const API_BASE_URL = "http://10.20.44.200:8000/api";
+export const API_BASE_URL = "http://192.168.0.198:8000/api";
 
 /** Required format of the base URL — we normalise it at startup. */
 export const API_URL_PATTERN = /^https?:\/\/.+\/api$/;

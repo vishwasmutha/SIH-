@@ -103,82 +103,90 @@ export async function ensureSeeded(): Promise<void> {
 
 export async function getDataset(force = false): Promise<Dataset> {
   if (!force && cache && Date.now() - cache.at < TTL) return cache.data;
-  await ensureSeeded();
 
-  const [states, districts, instRows, camRows, inspRows, inspRecordRows, evRows, alRows, cmpRows, fundRows, benRows, audRows, svcRows, ntfRows] = await Promise.all([
-    db.select().from(stateEntities), db.select().from(districtEntities), db.select().from(institutesTable),
-    db.select().from(camerasTable), db.select().from(inspectorsTable), db.select().from(inspectionsTable),
-    db.select().from(evidenceTable), db.select().from(alertsTable), db.select().from(complaintsTable),
-    db.select().from(fundsTable), db.select().from(beneficiariesTable), db.select().from(auditTable),
-    db.select().from(servicesTable), db.select().from(notificationsTable),
-  ]);
+  try {
+    await ensureSeeded();
 
-  const instMap = new Map(instRows.map((i) => [i.id, i]));
-  const inspMap = new Map(inspRows.map((i) => [i.id, i]));
-  const stateMap = new Map(states.map((s) => [s.code, s]));
+    const [states, districts, instRows, camRows, inspRows, inspRecordRows, evRows, alRows, cmpRows, fundRows, benRows, audRows, svcRows, ntfRows] = await Promise.all([
+      db.select().from(stateEntities), db.select().from(districtEntities), db.select().from(institutesTable),
+      db.select().from(camerasTable), db.select().from(inspectorsTable), db.select().from(inspectionsTable),
+      db.select().from(evidenceTable), db.select().from(alertsTable), db.select().from(complaintsTable),
+      db.select().from(fundsTable), db.select().from(beneficiariesTable), db.select().from(auditTable),
+      db.select().from(servicesTable), db.select().from(notificationsTable),
+    ]);
 
-  const raw = {
-    cameras: camRows.map((c) => {
-      const inst = instMap.get(c.instituteId);
-      return {
-        ...c, instituteName: inst?.name ?? "—", districtName: inst?.districtName ?? "—", stateName: inst?.stateName ?? "—",
-        anomaly: c.anomaly ?? null,
-      };
-    }),
-    inspectors: inspRows.map((i) => ({
-      ...i, stateName: stateMap.get(i.stateCode)?.name ?? i.stateCode,
-      currentAssignment: i.currentAssignment ?? null, currentInstituteId: i.currentInstituteId ?? null,
-    })),
-    inspections: inspRecordRows.map((r) => {
-      const inst = instMap.get(r.instituteId);
-      const insp = inspMap.get(r.inspectorId);
-      return {
-        ...r, instituteName: inst?.name ?? "—", districtName: inst?.districtName ?? "—", stateName: inst?.stateName ?? "—",
-        inspectorName: insp?.name ?? "—", assignedAt: isoReq(r.assignedAt), scheduledFor: isoReq(r.scheduledFor),
-        startedAt: iso(r.startedAt), submittedAt: iso(r.submittedAt), riskAfter: r.riskAfter ?? null,
-        score: r.score ?? null, occupancyObserved: r.occupancyObserved ?? null,
-      };
-    }),
-    evidence: evRows.map((e) => ({
-      ...e, capturedAt: isoReq(e.capturedAt), instituteName: instMap.get(e.instituteId)?.name ?? "—",
-      inspectorName: inspMap.get(e.inspectorId)?.name ?? "—",
-    })),
-    alerts: alRows.map((a) => ({
-      ...a, createdAt: isoReq(a.createdAt), instituteName: instMap.get(a.instituteId)?.name ?? "—",
-      stateName: instMap.get(a.instituteId)?.stateName ?? "—", districtName: instMap.get(a.instituteId)?.districtName ?? "—",
-      cameraId: a.cameraId ?? undefined,
-    })),
-    complaints: cmpRows.map((c) => ({
-      ...c, receivedAt: isoReq(c.receivedAt), resolvedInDays: c.resolvedInDays ?? null,
-      instituteName: instMap.get(c.instituteId)?.name ?? "—", districtName: instMap.get(c.instituteId)?.districtName ?? "—",
-      stateName: instMap.get(c.instituteId)?.stateName ?? "—",
-    })),
-    auditEvents: audRows.map((a) => ({ ...a, id: String(a.id), at: isoReq(a.at) }))
-      .sort((x, y) => y.at.localeCompare(x.at)),
-    notifications: ntfRows.map((n) => ({ ...n, at: isoReq(n.at), link: n.link ?? undefined }))
-      .sort((x, y) => y.at.localeCompare(x.at)),
-  };
+    const instMap = new Map(instRows.map((i) => [i.id, i]));
+    const inspMap = new Map(inspRows.map((i) => [i.id, i]));
+    const stateMap = new Map(states.map((s) => [s.code, s]));
 
-  const data: Dataset = {
-    generatedAt: new Date().toISOString(),
-    states: states as unknown as Dataset["states"],
-    districts: districts as unknown as Dataset["districts"],
-    institutes: instRows as unknown as Dataset["institutes"],
-    cameras: raw.cameras as unknown as Dataset["cameras"],
-    inspectors: raw.inspectors as unknown as Dataset["inspectors"],
-    inspections: raw.inspections as unknown as Dataset["inspections"],
-    evidence: raw.evidence as unknown as Dataset["evidence"],
-    alerts: raw.alerts as unknown as Dataset["alerts"],
-    complaints: raw.complaints as unknown as Dataset["complaints"],
-    funds: fundRows as unknown as Dataset["funds"],
-    beneficiaries: benRows as unknown as Dataset["beneficiaries"],
-    auditEvents: raw.auditEvents as unknown as Dataset["auditEvents"],
-    services: svcRows as unknown as Dataset["services"],
-    notifications: raw.notifications as unknown as Dataset["notifications"],
-  };
+    const raw = {
+      cameras: camRows.map((c) => {
+        const inst = instMap.get(c.instituteId);
+        return {
+          ...c, instituteName: inst?.name ?? "—", districtName: inst?.districtName ?? "—", stateName: inst?.stateName ?? "—",
+          anomaly: c.anomaly ?? null,
+        };
+      }),
+      inspectors: inspRows.map((i) => ({
+        ...i, stateName: stateMap.get(i.stateCode)?.name ?? i.stateCode,
+        currentAssignment: i.currentAssignment ?? null, currentInstituteId: i.currentInstituteId ?? null,
+      })),
+      inspections: inspRecordRows.map((r) => {
+        const inst = instMap.get(r.instituteId);
+        const insp = inspMap.get(r.inspectorId);
+        return {
+          ...r, instituteName: inst?.name ?? "—", districtName: inst?.districtName ?? "—", stateName: inst?.stateName ?? "—",
+          inspectorName: insp?.name ?? "—", assignedAt: isoReq(r.assignedAt), scheduledFor: isoReq(r.scheduledFor),
+          startedAt: iso(r.startedAt), submittedAt: iso(r.submittedAt), riskAfter: r.riskAfter ?? null,
+          score: r.score ?? null, occupancyObserved: r.occupancyObserved ?? null,
+        };
+      }),
+      evidence: evRows.map((e) => ({
+        ...e, capturedAt: isoReq(e.capturedAt), instituteName: instMap.get(e.instituteId)?.name ?? "—",
+        inspectorName: inspMap.get(e.inspectorId)?.name ?? "—",
+      })),
+      alerts: alRows.map((a) => ({
+        ...a, createdAt: isoReq(a.createdAt), instituteName: instMap.get(a.instituteId)?.name ?? "—",
+        stateName: instMap.get(a.instituteId)?.stateName ?? "—", districtName: instMap.get(a.instituteId)?.districtName ?? "—",
+        cameraId: a.cameraId ?? undefined,
+      })),
+      complaints: cmpRows.map((c) => ({
+        ...c, receivedAt: isoReq(c.receivedAt), resolvedInDays: c.resolvedInDays ?? null,
+        instituteName: instMap.get(c.instituteId)?.name ?? "—", districtName: instMap.get(c.instituteId)?.districtName ?? "—",
+        stateName: instMap.get(c.instituteId)?.stateName ?? "—",
+      })),
+      auditEvents: audRows.map((a) => ({ ...a, id: String(a.id), at: isoReq(a.at) }))
+        .sort((x, y) => y.at.localeCompare(x.at)),
+      notifications: ntfRows.map((n) => ({ ...n, at: isoReq(n.at), link: n.link ?? undefined }))
+        .sort((x, y) => y.at.localeCompare(x.at)),
+    };
 
-  cache = { at: Date.now(), data };
-  return data;
+    const data: Dataset = {
+      generatedAt: new Date().toISOString(),
+      states: states as unknown as Dataset["states"],
+      districts: districts as unknown as Dataset["districts"],
+      institutes: instRows as unknown as Dataset["institutes"],
+      cameras: raw.cameras as unknown as Dataset["cameras"],
+      inspectors: raw.inspectors as unknown as Dataset["inspectors"],
+      inspections: raw.inspections as unknown as Dataset["inspections"],
+      evidence: raw.evidence as unknown as Dataset["evidence"],
+      alerts: raw.alerts as unknown as Dataset["alerts"],
+      complaints: raw.complaints as unknown as Dataset["complaints"],
+      funds: fundRows as unknown as Dataset["funds"],
+      beneficiaries: benRows as unknown as Dataset["beneficiaries"],
+      auditEvents: raw.auditEvents as unknown as Dataset["auditEvents"],
+      services: svcRows as unknown as Dataset["services"],
+      notifications: raw.notifications as unknown as Dataset["notifications"],
+    };
+
+    cache = { at: Date.now(), data };
+    return data;
+  } catch (err) {
+    console.warn("[DB] Database query error, using generated demo dataset:", (err as Error).message);
+    const data = generateDataset();
+    cache = { at: Date.now(), data };
+    return data;
+  }
 }
 
 export async function logAudit(input: { user: string; role: string; action: string; entity: string; entityId: string; status?: string; ip?: string }) {
