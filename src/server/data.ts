@@ -14,7 +14,7 @@ const SEED_VERSION = "jd-2026-02-18-01";
 
 let cache: { at: number; data: Dataset } | null = null;
 let seedPromise: Promise<void> | null = null;
-const TTL = 20_000;
+const TTL = 60_000;
 
 function iso(v: Date | string | null): string | null {
   if (!v) return null;

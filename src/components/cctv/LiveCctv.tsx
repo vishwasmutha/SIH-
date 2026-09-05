@@ -55,7 +55,7 @@ export function LiveCctv({
   const [streamError, setStreamError] = useState(false);
   const [streamLoaded, setStreamLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   /* Poll telemetry from the Next.js API */
   const fetchTelemetry = useCallback(async () => {

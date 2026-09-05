@@ -8,7 +8,7 @@ Three parts, one shared PostgreSQL database:
 
 Data submitted from the mobile app (via FastAPI) shows up live in the Next.js dashboard, and vice versa — both read/write the same Postgres tables.
 
-Once set up (see below), run **`start.bat`** on Windows to launch the dashboard, backend, and mobile bundler together, each in its own window.
+Once set up (see below), run **`start.bat`** on Windows to launch the dashboard, backend, and mobile bundler together, each in its own window. For demos/judging, use **`start-demo.bat`** instead — it builds and runs the dashboard in production mode, which loads noticeably faster than the dev server (no per-route compile-on-visit, no HMR overhead). It has no hot reload, so switch back to `start.bat` when you're actively editing code.
 
 ## Prerequisites
 
@@ -86,6 +86,26 @@ npx expo start
 ```
 
 Scan the QR code with Expo Go on a phone connected to the same Wi-Fi network as the laptop running the backend.
+
+## 5. AI Engine — real CCTV feed (YOLOv8)
+
+The Live Monitoring page's "AI Engine" camera card streams **real, live video** — not a simulation — by running YOLOv8 person detection on a phone acting as an IP camera.
+
+1. Install the **IP Webcam** app (Play Store) on a phone connected to the **same Wi-Fi network as your PC**, open it, and tap **Start server**. Note the URL it shows, e.g. `http://192.168.x.x:8080`.
+2. Edit `CCTV_SOURCE` near the top of `start.bat` (and `start-demo.bat`) to that URL — the address committed there belongs to whoever last tested it and won't be reachable on your network.
+3. Install the Python dependencies once:
+   ```
+   pip install -r "ai engine/ai_engine/requirements.txt"
+   ```
+4. Run it directly (or just use `start.bat`, which launches it automatically):
+   ```
+   cd "ai engine"
+   python run_live_detector.py --source http://<phone-ip>:8080
+   ```
+
+This serves the annotated MJPEG stream at `http://localhost:8082/stream` and posts live headcount/FPS telemetry to the dashboard's `/api/cctv/telemetry` route every ~1.5s. If the AI Engine card shows "AI Engine Stream Unavailable" or "OFFLINE", it means either the script isn't running or the phone's IP Webcam address is wrong/unreachable — check the `CCTV Streamer` window's log for connection retries.
+
+All other cameras on the Live Monitoring page remain simulated (clearly labelled "SIMULATED FEED") since they represent institutes with no real hardware.
 
 ## Demo credentials (dashboard)
 
