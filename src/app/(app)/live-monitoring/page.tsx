@@ -40,7 +40,7 @@ export function CctvLiveModal({ cameraId, onClose }: { cameraId: string | null; 
         onClose={onClose}
         width="max-w-6xl"
         title="AI Engine · Real-Time YOLOv8 Person Detection"
-        subtitle="CAM-AI-ENGINE · Hope Foundation · IP Webcam 192.168.0.194:8080 · YOLOv8n (:8082)"
+        subtitle="CAM-AI-ENGINE · Hope Foundation · IP Webcam 100.89.68.72:8080 · YOLOv8n (:8082)"
         actions={<Badge tone="green">● LIVE FEED</Badge>}
       >
         <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
@@ -55,7 +55,7 @@ export function CctvLiveModal({ cameraId, onClose }: { cameraId: string | null; 
           <div className="space-y-3">
             <Panel title="AI vision pipeline" subtitle="Real-time person detection on live video">
               <ol className="space-y-1.5 text-[11.5px] text-slate-600">
-                {["IP Webcam (192.168.0.194:8080)", "OpenCV VideoCapture", "YOLOv8n person detection", "Bounding box annotation", "MJPEG stream encoding (:8082)", "Telemetry POST to dashboard", "Live dashboard overlay"].map((s, i) => (
+                {["IP Webcam (100.89.68.72:8080)", "OpenCV VideoCapture", "YOLOv8n person detection", "Bounding box annotation", "MJPEG stream encoding (:8082)", "Telemetry POST to dashboard", "Live dashboard overlay"].map((s, i) => (
                   <li key={s} className="flex items-center gap-2">
                     <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-emerald-700 text-[9.5px] font-bold text-white">{i + 1}</span>
                     {s}
@@ -72,7 +72,7 @@ export function CctvLiveModal({ cameraId, onClose }: { cameraId: string | null; 
             <Panel title="Stream configuration" subtitle="AI engine connection details">
               <KeyValue cols={2} items={[
                 { label: "Source", value: "IP Webcam" },
-                { label: "Source URL", value: "192.168.0.194:8080" },
+                { label: "Source URL", value: "100.89.68.72:8080" },
                 { label: "Model", value: "YOLOv8n" },
                 { label: "MJPEG port", value: "8082" },
                 { label: "Detection class", value: "Person (class 0)" },
@@ -115,7 +115,7 @@ export function CctvLiveModal({ cameraId, onClose }: { cameraId: string | null; 
               <LiveCctv height={330} />
               <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1.5">
                 <Radio size={13} className="text-emerald-600" />
-                <p className="text-[11px] font-semibold text-emerald-900">REAL AI ENGINE FEED — YOLOv8 person detection on IP Webcam stream (192.168.0.194:8080)</p>
+                <p className="text-[11px] font-semibold text-emerald-900">REAL AI ENGINE FEED — YOLOv8 person detection on IP Webcam stream (100.89.68.72:8080)</p>
                 <span className="ml-auto text-[10px] text-emerald-800">Pipeline: IP Webcam → YOLOv8 → MJPEG (:8082)</span>
               </div>
             </>

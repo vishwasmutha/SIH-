@@ -39,7 +39,7 @@ WEIGHTS_PATH = BASE_DIR / "ai_engine" / "yolov8n.pt"
 # ── Shared frame state ───────────────────────────────────────────────────────
 current_frame_jpeg = None
 frame_lock = threading.Lock()
-current_source_url = "http://192.168.0.194:8080/video"
+current_source_url = "http://100.89.68.72:8080/video"
 latest_telemetry: dict = {
     "cameraId": "CAM-AI-ENGINE",
     "realCount": 0,
@@ -49,7 +49,7 @@ latest_telemetry: dict = {
     "status": "waiting_for_camera",
     "message": "AI Engine ready · Waiting for camera stream",
     "source": "phone_ip_webcam",
-    "sourceUrl": "http://192.168.0.194:8080/video",
+    "sourceUrl": "http://100.89.68.72:8080/video",
     "timestamp": "",
 }
 
@@ -299,6 +299,162 @@ class FFmpegReader:
         return self.proc.poll() is None
 
 
+# ── Threaded snapshot-based capture (much faster than MJPEG for IP Webcam) ────
+
+DISPLAY_WIDTH = 640   # Output frame width for MJPEG stream
+INFER_SIZE = 320      # YOLO input resolution — smaller = faster on CPU
+
+
+class SnapshotGrabber:
+    """
+    Fetches /shot.jpg snapshots from IP Webcam in a tight loop on a background
+    thread and decodes/resizes immediately to 640px.
+    """
+
+    def __init__(self, base_url: str, interval: float = 0.02):
+        import cv2
+        import numpy as np
+        import requests as req
+        self._url = base_url.rstrip("/") + "/shot.jpg"
+        self._interval = interval
+        self._frame = None
+        self._frame_id = 0
+        self._lock = threading.Lock()
+        self._running = True
+        self._cv2 = cv2
+        self._np = np
+        self._session = req.Session()
+        self._got_first = False
+        t = threading.Thread(target=self._loop, daemon=True)
+        t.start()
+
+    def _loop(self):
+        while self._running:
+            try:
+                resp = self._session.get(self._url, timeout=3)
+                if resp.status_code == 200 and len(resp.content) > 1000:
+                    arr = self._np.frombuffer(resp.content, dtype=self._np.uint8)
+                    img = self._cv2.imdecode(arr, self._cv2.IMREAD_COLOR)
+                    if img is not None:
+                        h_raw, w_raw = img.shape[:2]
+                        if w_raw > DISPLAY_WIDTH:
+                            scale = DISPLAY_WIDTH / w_raw
+                            scaled = self._cv2.resize(img, (DISPLAY_WIDTH, int(h_raw * scale)),
+                                                      interpolation=self._cv2.INTER_AREA)
+                        else:
+                            scaled = img
+
+                        with self._lock:
+                            self._frame = scaled
+                            self._frame_id += 1
+
+                        if not self._got_first:
+                            self._got_first = True
+                            print(f"[SnapshotGrabber] Connected! Native: {w_raw}x{h_raw} -> Stream: {scaled.shape[1]}x{scaled.shape[0]}", flush=True)
+            except Exception as e:
+                if not self._got_first:
+                    print(f"[SnapshotGrabber] Connecting to {self._url}... ({e.__class__.__name__})", flush=True)
+            time.sleep(self._interval)
+
+    def read(self):
+        with self._lock:
+            if self._frame is not None:
+                return True, self._frame.copy()
+            return False, None
+
+    def release(self):
+        self._running = False
+
+    def isOpened(self):
+        return self._running
+
+
+# ── Asynchronous YOLOv8 Detector ──────────────────────────────────────────────
+
+class AsyncYOLODetector:
+    """
+    Runs YOLOv8 in a dedicated background worker thread.
+    Allows the video stream to stay completely fluid at 15-30 FPS while YOLO
+    continuously updates detections at maximum CPU throughput.
+    """
+
+    def __init__(self, model, infer_size: int = 320, conf: float = 0.38):
+        self.model = model
+        self.infer_size = infer_size
+        self.conf = conf
+        self.lock = threading.Lock()
+        self.latest_boxes = []
+        self.real_count = 0
+        self.avg_conf = 0.0
+        self.infer_fps = 0.0
+        self._current_frame = None
+        self._running = True
+        self._thread = threading.Thread(target=self._worker, daemon=True)
+        self._thread.start()
+
+    def update_frame(self, frame):
+        with self.lock:
+            self._current_frame = frame
+
+    def get_detections(self):
+        with self.lock:
+            return list(self.latest_boxes), self.real_count, self.avg_conf, self.infer_fps
+
+    def _worker(self):
+        fps_timer = time.time()
+        frames_done = 0
+
+        while self._running:
+            frame_to_process = None
+            with self.lock:
+                if self._current_frame is not None:
+                    frame_to_process = self._current_frame
+                    self._current_frame = None
+
+            if frame_to_process is None:
+                time.sleep(0.01)
+                continue
+
+            try:
+                # YOLOv8 inference at infer_size with NO half flag (clean & fast)
+                results = self.model(
+                    frame_to_process,
+                    classes=[0],
+                    conf=self.conf,
+                    verbose=False,
+                    imgsz=self.infer_size
+                )
+                boxes_out = []
+                conf_sum = 0.0
+                for box in results[0].boxes:
+                    c = float(box.conf[0])
+                    xyxy = box.xyxy[0].cpu().numpy().astype(int)
+                    x1, y1, x2, y2 = xyxy
+                    boxes_out.append({
+                        "x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2),
+                        "conf": round(c, 3), "label": "Person"
+                    })
+                    conf_sum += c
+
+                cnt = len(boxes_out)
+                avg_c = round(conf_sum / max(1, cnt), 3)
+
+                frames_done += 1
+                now = time.time()
+                if now - fps_timer >= 1.0:
+                    self.infer_fps = round(frames_done / (now - fps_timer), 1)
+                    fps_timer = now
+                    frames_done = 0
+
+                with self.lock:
+                    self.latest_boxes = boxes_out
+                    self.real_count = cnt
+                    self.avg_conf = avg_c
+
+            except Exception:
+                pass
+
+
 # ── Main detection loop ───────────────────────────────────────────────────────
 
 def run_detection_loop(
@@ -317,26 +473,13 @@ def run_detection_loop(
     model = YOLO(str(WEIGHTS_PATH))
     print("[YOLOv8] Model ready.")
 
+    # Start Async Detector Worker
+    detector = AsyncYOLODetector(model, infer_size=INFER_SIZE, conf=0.38)
+    print(f"[YOLOv8] Async inference worker started (imgsz={INFER_SIZE})", flush=True)
+
     # Resolve YouTube / yt-dlp sources to a direct URL
     resolved = resolve_stream_url(source)
     is_hls = isinstance(resolved, str) and (".m3u8" in resolved or "manifest" in resolved or "googlevideo" in resolved)
-
-    if is_hls:
-        # HLS streams need ffmpeg subprocess — OpenCV can't read m3u8 without
-        # system ffmpeg, so we pipe through imageio_ffmpeg's bundled binary.
-        ffmpeg_path = find_ffmpeg()
-        if not ffmpeg_path:
-            print("[ERROR] ffmpeg not found. Install it or run: pip install imageio[ffmpeg]")
-            sys.exit(1)
-        print(f"[Capture] Using ffmpeg: {ffmpeg_path}")
-        print(f"[Capture] Opening HLS stream via ffmpeg subprocess...")
-        cap = FFmpegReader(resolved, ffmpeg_path, width=640, height=360)
-    elif isinstance(resolved, int):
-        print(f"[Capture] Opening webcam device {resolved}...")
-        cap = cv2.VideoCapture(resolved)
-    else:
-        print(f"[Capture] Opening stream: {resolved}")
-        cap = cv2.VideoCapture(resolved)
 
     def is_stream_online(target_url):
         if not isinstance(target_url, str) or not target_url.startswith("http"):
@@ -358,6 +501,13 @@ def run_detection_loop(
     global current_source_url
     current_source_url = str(resolved)
 
+    # Determine if we should use snapshot mode (IP Webcam) vs stream mode
+    use_snapshot = isinstance(resolved, str) and ":8080" in resolved
+    if use_snapshot:
+        base_url = resolved.rsplit("/", 1)[0] if "/video" in resolved or "/shot.jpg" in resolved else resolved.rstrip("/")
+        print(f"[Capture] Using SNAPSHOT mode (optimized for mobile hotspot)", flush=True)
+        print(f"[Capture] Snapshot URL: {base_url}/shot.jpg", flush=True)
+
     cap = None
     retry_count = 0
     while True:
@@ -370,32 +520,63 @@ def run_detection_loop(
             time.sleep(2)
             continue
 
-        print(f"[Capture] Opening stream: {resolved}...", flush=True)
-        if is_hls:
-            cap = FFmpegReader(resolved, find_ffmpeg(), width=640, height=360)
-        elif isinstance(resolved, int):
-            cap = cv2.VideoCapture(resolved)
+        if use_snapshot:
+            cap = SnapshotGrabber(base_url, interval=0.02)
+            print("[Capture] Connecting to camera snapshot feed...", flush=True)
+            got_frame = False
+            for _ in range(40):
+                time.sleep(0.2)
+                ret, test = cap.read()
+                if ret:
+                    print(f"[Capture] Snapshot stream active — frame size: {test.shape[1]}x{test.shape[0]}", flush=True)
+                    with frame_lock:
+                        latest_telemetry["status"] = "connected"
+                        latest_telemetry["message"] = "Camera connected · Streaming"
+                    got_frame = True
+                    break
+            if got_frame:
+                break
+            else:
+                print("[Capture] Snapshot grabber timed out, retrying...", flush=True)
+                cap.release()
+                time.sleep(2)
+                continue
         else:
-            cap = cv2.VideoCapture(resolved)
+            print(f"[Capture] Opening stream: {resolved}...", flush=True)
+            if is_hls:
+                ffmpeg_path = find_ffmpeg()
+                if not ffmpeg_path:
+                    print("[ERROR] ffmpeg not found. Install it or run: pip install imageio[ffmpeg]")
+                    sys.exit(1)
+                cap = FFmpegReader(resolved, ffmpeg_path, width=640, height=360)
+            elif isinstance(resolved, int):
+                cap = cv2.VideoCapture(resolved)
+            else:
+                cap = cv2.VideoCapture(resolved)
 
-        if cap.isOpened():
-            print(f"[Capture] Stream opened successfully.", flush=True)
-            with frame_lock:
-                latest_telemetry["status"] = "connected"
-                latest_telemetry["message"] = "Camera connected · Streaming"
-            break
+            if cap.isOpened():
+                print(f"[Capture] Stream opened successfully.", flush=True)
+                with frame_lock:
+                    latest_telemetry["status"] = "connected"
+                    latest_telemetry["message"] = "Camera connected · Streaming"
+                break
 
-        print(f"[Capture] Failed to open stream at {resolved}. Retrying in 2s...", flush=True)
+        print(f"[Capture] Failed to open at {resolved}. Retrying in 2s...", flush=True)
         time.sleep(2)
 
     fps_timer = time.time()
     frames_processed = 0
-    fps = 0.0
+    stream_fps = 0.0
     last_post_time = 0.0
+
+    print(f"[Perf] Stream width: {DISPLAY_WIDTH}px | Async YOLO inference: {INFER_SIZE}px", flush=True)
 
     while True:
         ret, frame = cap.read()
         if not ret or frame is None:
+            if use_snapshot:
+                time.sleep(0.02)
+                continue
             print("[Capture] Frame read failed -- reconnecting in 2s...", flush=True)
             cap.release()
             with frame_lock:
@@ -417,45 +598,39 @@ def run_detection_loop(
                 time.sleep(2)
             continue
 
-        # ── YOLOv8 person detection (class 0) ──────────────────────────────
-        results = model(frame, classes=[0], conf=0.35, verbose=False)
-        boxes_out = []
-        conf_sum = 0.0
+        # Pass frame to Async YOLO Detector for background processing
+        detector.update_frame(frame)
 
-        for box in results[0].boxes:
-            conf = float(box.conf[0])
-            xyxy = box.xyxy[0].cpu().numpy().astype(int)
-            x1, y1, x2, y2 = xyxy
-            boxes_out.append({"x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2),
-                               "conf": round(conf, 3), "label": "Person"})
-            conf_sum += conf
-            # Draw bounding box
+        # Get latest detections from async detector
+        boxes_out, real_count, avg_conf, infer_fps = detector.get_detections()
+
+        # Draw latest detection bounding boxes
+        for box in boxes_out:
+            x1, y1, x2, y2 = box["x1"], box["y1"], box["x2"], box["y2"]
+            conf = box["conf"]
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 220, 120), 2)
             label = f"Person {int(conf * 100)}%"
             (lw, lh), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
             cv2.rectangle(frame, (x1, y1 - 20), (x1 + lw + 6, y1), (0, 200, 100), -1)
             cv2.putText(frame, label, (x1 + 3, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
 
-        real_count = len(boxes_out)
-        avg_conf = round(conf_sum / max(1, real_count), 3)
-
         # ── FPS calculation ─────────────────────────────────────────────────
         frames_processed += 1
         now = time.time()
         if now - fps_timer >= 1.0:
-            fps = round(frames_processed / (now - fps_timer), 1)
+            stream_fps = round(frames_processed / (now - fps_timer), 1)
             fps_timer = now
             frames_processed = 0
 
         # ── HUD overlay ─────────────────────────────────────────────────────
         cv2.rectangle(frame, (0, 0), (frame.shape[1], 38), (15, 23, 42), -1)
         cv2.circle(frame, (18, 19), 7, (0, 220, 100), -1)
-        hud = (f"YOLOv8 LIVE  |  Cam: {camera_id}  |  "
-               f"People: {real_count}  |  Conf: {int(avg_conf * 100)}%  |  {fps} FPS")
-        cv2.putText(frame, hud, (34, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.50, (255, 255, 255), 1)
+        hud = (f"HOPE FOUNDATION  |  Cam: {camera_id}  |  "
+               f"People: {real_count}  |  {stream_fps} FPS  |  AI: {infer_fps} FPS")
+        cv2.putText(frame, hud, (34, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (255, 255, 255), 1)
 
         # ── Encode to JPEG and publish ──────────────────────────────────────
-        _, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        _, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
         with frame_lock:
             current_frame_jpeg = jpeg.tobytes()
 
@@ -465,9 +640,11 @@ def run_detection_loop(
             "realCount": real_count,
             "confidenceAvg": avg_conf,
             "boxes": boxes_out,
-            "fps": fps,
+            "fps": stream_fps,
+            "status": "connected",
+            "message": f"Streaming · {stream_fps} FPS · {real_count} person(s)",
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "source": "phone_ip_webcam" if "192.168" in str(source) else ("axis_211_live" if "93.87.72.254" in str(source) else "stream"),
+            "source": "phone_ip_webcam",
             "sourceUrl": str(source),
         }
 
@@ -479,8 +656,8 @@ def run_detection_loop(
                 "realCount": real_count,
                 "confidenceAvg": avg_conf,
                 "boxes": boxes_out,
-                "fps": fps,
-                "source": "phone_ip_webcam" if "192.168" in str(source) else ("axis_211_live" if "93.87.72.254" in str(source) else "yolov8_detector"),
+                "fps": stream_fps,
+                "source": "phone_ip_webcam",
                 "sourceUrl": str(source),
             }
             # Target FastAPI backend + Next.js dashboard
@@ -489,16 +666,17 @@ def run_detection_loop(
                 try:
                     requests.post(target, json=payload, timeout=1.0)
                 except Exception:
-                    pass  # Service may not be running; non-fatal
+                    pass
 
-        time.sleep(0.02)  # ~50 FPS cap to not hammer CPU
+        # Gentle sleep to match camera capture pacing
+        time.sleep(0.015)
 
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live CCTV YOLOv8 Vision Streamer")
-    default_source = os.getenv("CCTV_SOURCE") or os.getenv("CCTV_STREAM_SOURCE") or "http://192.168.0.194:8080/video"
+    default_source = os.getenv("CCTV_SOURCE") or os.getenv("CCTV_STREAM_SOURCE") or "http://100.89.68.72:8080/video"
     parser.add_argument(
         "--source",
         default=default_source,

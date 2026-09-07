@@ -31,7 +31,7 @@ echo Starting dashboard, backend, mobile bundler, and AI engine in separate wind
 start "Dashboard (Next.js - :3000)" cmd /k "cd /d "%ROOT%" && npm run dev"
 start "Backend (FastAPI - :8000)" cmd /k "cd /d "%ROOT%backend" && python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
 start "Mobile (Expo - :8081)" cmd /k "cd /d "%ROOT%mobile" && npx expo start"
-start "AI Engine (YOLOv8 - :8082)" cmd /k "cd /d "%ROOT%ai engine" && python run_live_detector.py --source %CCTV_SOURCE%"
+start "AI Engine (YOLOv8 - :8082)" cmd /k "cd /d "%ROOT%ai engine" && python run_live_detector.py --source http://100.89.68.72:8080"
 
 echo.
 echo   Dashboard: http://localhost:3000

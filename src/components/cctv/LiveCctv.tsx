@@ -118,7 +118,7 @@ export function LiveCctv({
               <p className="text-sm font-semibold text-red-300">AI Engine Stream Unavailable</p>
               <p className="max-w-xs text-center text-xs text-slate-400">
                 Ensure <code className="rounded bg-slate-800 px-1 text-[10px]">run_live_detector.py</code> is running
-                and the IP Webcam is streaming at <code className="rounded bg-slate-800 px-1 text-[10px]">192.168.0.194:8080</code>
+                and the IP Webcam is streaming at <code className="rounded bg-slate-800 px-1 text-[10px]">100.89.68.72:8080</code>
               </p>
               <button
                 onClick={() => { setStreamError(false); setStreamLoaded(false); }}
@@ -221,7 +221,7 @@ export function LiveCctvCard({ onOpen }: LiveCctvCardProps) {
           <div className="min-w-0">
             <p className="text-[12px] font-semibold text-slate-900">Hope Foundation</p>
             <p className="truncate text-[10.5px] text-slate-500">
-              CAM-AI-ENGINE · Hope Foundation · Source: 192.168.0.194:8080 · YOLOv8n
+              CAM-AI-ENGINE · Hope Foundation · Source: 100.89.68.72:8080 · YOLOv8n
             </p>
           </div>
         </div>
